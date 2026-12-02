@@ -1,0 +1,20 @@
+# Data: raw downloads (~170 MB) and cleaned CSVs (up to 220 MB) are rebuilt by the pipeline.
+# The packaged workbook in deliverables/ already contains the data Tableau needs.
+data/raw/
+data/clean/*.csv
+
+# Scratch builds, test renders and patch scripts
+build/
+
+# Course lecture notes (instructor material) and third-party template sources
+reference/
+report/template_src/
+tools/tectonic/
+
+# Python / OS / Office leftovers
+__pycache__/
+*.pyc
+.venv*/
+~$*
+Thumbs.db
+.DS_Store

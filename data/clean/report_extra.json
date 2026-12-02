@@ -1,0 +1,230 @@
+{
+ "pyramid": {
+  "Female": {
+   "0-4": 95,
+   "15-24": 194,
+   "25-34": 193,
+   "35-44": 176,
+   "45-54": 263,
+   "5-14": 125,
+   "55-64": 324,
+   "65-74": 325,
+   "75-84": 276,
+   "85+": 100
+  },
+  "Male": {
+   "0-4": 87,
+   "15-24": 471,
+   "25-34": 512,
+   "35-44": 546,
+   "45-54": 622,
+   "5-14": 178,
+   "55-64": 770,
+   "65-74": 710,
+   "75-84": 371,
+   "85+": 136
+  }
+ },
+ "pyr_peak": "55-64",
+ "kids_0_14": 485,
+ "loc_top": {
+  "Outdoors | Heat & Drought": 850,
+  "In water / boating | Coastal, Surf & Fog": 625,
+  "In a vehicle | Winter & Cold": 542,
+  "Outdoors | Winter & Cold": 487,
+  "In a vehicle | Flooding": 454,
+  "At home (permanent) | Heat & Drought": 328,
+  "In water / boating | Flooding": 276,
+  "Outdoors | Thunderstorm & Hail": 260
+ },
+ "heat_deaths_by_year": {
+  "2016": 143,
+  "2017": 161,
+  "2018": 413,
+  "2019": 243,
+  "2020": 355,
+  "2021": 487,
+  "2022": 581,
+  "2023": 879,
+  "2024": 472,
+  "2025": 277
+ },
+ "flood_deaths_by_year": {
+  "2016": 139,
+  "2017": 130,
+  "2018": 107,
+  "2019": 95,
+  "2020": 61,
+  "2021": 154,
+  "2022": 95,
+  "2023": 82,
+  "2024": 167,
+  "2025": 235
+ },
+ "peak_month_by_cat": {
+  "Coastal, Surf & Fog": 12,
+  "Flooding": 7,
+  "Heat & Drought": 7,
+  "Non-Convective Wind": 3,
+  "Thunderstorm & Hail": 6,
+  "Tornado": 5,
+  "Tropical Cyclone": 9,
+  "Wildfire & Smoke": 8,
+  "Winter & Cold": 1
+ },
+ "peak_hour_by_cat": {
+  "Coastal, Surf & Fog": 6,
+  "Flooding": 16,
+  "Heat & Drought": 0,
+  "Non-Convective Wind": 12,
+  "Thunderstorm & Hail": 16,
+  "Tornado": 17,
+  "Tropical Cyclone": 6,
+  "Wildfire & Smoke": 0,
+  "Winter & Cold": 0
+ },
+ "heat_midnight_share": 0.507,
+ "ts_hail_15_19_share": 0.511,
+ "ef_counts": {
+  "EF0": 6062,
+  "EF1": 5763,
+  "EF-Unknown": 1632,
+  "EF2": 1417,
+  "EF3": 315,
+  "EF4": 44,
+  "EF5": 1
+ },
+ "ef5": [
+  {
+   "State": "North Dakota",
+   "Year": 2025
+  }
+ ],
+ "top_tornado_states": {
+  "Texas": 1244,
+  "Mississippi": 1047,
+  "Oklahoma": 948,
+  "Illinois": 889,
+  "Alabama": 865
+ },
+ "top_weeks_damage": {
+  "2017-08-21": 67.2,
+  "2018-11-05": 21.8,
+  "2018-10-08": 20.4,
+  "2022-09-26": 18.3,
+  "2020-08-24": 15.5,
+  "2021-08-23": 14.5
+ },
+ "top_weeks_deaths": {
+  "2023-07-10": 350,
+  "2024-09-23": 189,
+  "2025-06-30": 159,
+  "2021-06-21": 143,
+  "2023-08-07": 140,
+  "2022-09-26": 130
+ },
+ "top_weeks_events": {
+  "2024-01-08": 4818,
+  "2023-08-07": 4064,
+  "2024-05-20": 4027
+ },
+ "share_damage_top10_weeks": 0.669,
+ "weeks": 523,
+ "tornado_events_apr_jun": 0.485,
+ "tropical_events_aug_oct": 0.844,
+ "winter_dec_feb": 0.714,
+ "heat_jun_aug": 0.574,
+ "damage_aug_oct": 0.731,
+ "night_share_by_region": {
+  "Midwest": 0.234,
+  "Northeast": 0.121,
+  "South": 0.315,
+  "West": 0.024
+ },
+ "night_share_south_deaths": 0.579,
+ "deaths_per_year_change": {
+  "Coastal, Surf & Fog": {
+   "early": 77.2,
+   "late": 75.4
+  },
+  "Flooding": {
+   "early": 106.4,
+   "late": 146.6
+  },
+  "Heat & Drought": {
+   "early": 263.0,
+   "late": 539.2
+  },
+  "Non-Convective Wind": {
+   "early": 28.2,
+   "late": 35.4
+  },
+  "Thunderstorm & Hail": {
+   "early": 70.2,
+   "late": 64.0
+  },
+  "Tornado": {
+   "early": 38.0,
+   "late": 68.6
+  },
+  "Tropical Cyclone": {
+   "early": 58.2,
+   "late": 50.2
+  },
+  "Wildfire & Smoke": {
+   "early": 40.2,
+   "late": 42.0
+  },
+  "Winter & Cold": {
+   "early": 128.2,
+   "late": 145.2
+  }
+ },
+ "bivariate": {
+  "high": {
+   "often": 488,
+   "rarely": 223,
+   "sometimes": 343
+  },
+  "low": {
+   "often": 223,
+   "rarely": 428,
+   "sometimes": 377
+  },
+  "mid": {
+   "often": 302,
+   "rarely": 352,
+   "sometimes": 372
+  }
+ },
+ "biv_high_rarely": 223,
+ "biv_high_often": 488,
+ "biv_counties": 3108,
+ "median_dpr": 85.8,
+ "median_decl": 3.0,
+ "fema_n": 671,
+ "fema_type_counts": {
+  "Major disaster": 558,
+  "Emergency": 113
+ },
+ "lag_median_by_type": {
+  "Emergency": 1.0,
+  "Major disaster": 59.5
+ },
+ "lag_median_major_by_group": {
+  "Fire": 41.5,
+  "Flood": 64.0,
+  "Hurricane / tropical": 33.0,
+  "Severe storm": 65.0,
+  "Tornado": 15.5,
+  "Winter storm / ice": 70.0
+ },
+ "lag_major_over_90": 0.192,
+ "emergency_declared_before_start": 0.018,
+ "lag_major_by_region": {
+  "Midwest": 68.0,
+  "Northeast": 69.5,
+  "South": 40.5,
+  "West": 76.0
+ }
+}

@@ -1,0 +1,580 @@
+{
+  "events": 623975,
+  "columns_events": 63,
+  "raw_rows": 655087,
+  "raw_cols": 51,
+  "fatality_records": 9881,
+  "county_year_rows": 31426,
+  "tornado_count": 15234,
+  "tornado_paths": 15225,
+  "deaths": 9787,
+  "deaths_direct": 7036,
+  "injuries": 19119,
+  "damage_total_B": 289.1,
+  "damage_property_B": 271.3,
+  "damage_crop_B": 17.8,
+  "event_types": 44,
+  "states": 51,
+  "counties_with_events": 3196,
+  "billion_events": 45,
+  "share_damage_billion_events": 0.553,
+  "share_damage_top1pct_events": 0.988,
+  "share_events_zero_damage": 0.79,
+  "share_damage_not_estimated": 0.185,
+  "events_per_year": {
+    "2016": 53301,
+    "2017": 54293,
+    "2018": 60175,
+    "2019": 64828,
+    "2020": 57665,
+    "2021": 58060,
+    "2022": 66502,
+    "2023": 72246,
+    "2024": 66388,
+    "2025": 70517
+  },
+  "deaths_per_year": {
+    "2016": 645,
+    "2017": 690,
+    "2018": 1046,
+    "2019": 723,
+    "2020": 868,
+    "2021": 1201,
+    "2022": 1167,
+    "2023": 1435,
+    "2024": 1110,
+    "2025": 902
+  },
+  "damage_per_year_B": {
+    "2016": 24.8,
+    "2017": 83.1,
+    "2018": 52.1,
+    "2019": 9.6,
+    "2020": 33.9,
+    "2021": 23.6,
+    "2022": 24.0,
+    "2023": 14.5,
+    "2024": 18.5,
+    "2025": 4.9
+  },
+  "category": [
+    {
+      "Hazard Category": "Coastal, Surf & Fog",
+      "events": 11301,
+      "deaths": 763,
+      "injuries": 769,
+      "damage": 88763759.0,
+      "events_share": 0.0181,
+      "deaths_share": 0.078,
+      "damage_share": 0.0003
+    },
+    {
+      "Hazard Category": "Flooding",
+      "events": 71650,
+      "deaths": 1260,
+      "injuries": 479,
+      "damage": 98244539667.0,
+      "events_share": 0.1148,
+      "deaths_share": 0.1287,
+      "damage_share": 0.3399
+    },
+    {
+      "Hazard Category": "Heat & Drought",
+      "events": 65091,
+      "deaths": 4011,
+      "injuries": 4552,
+      "damage": 1912369817.0,
+      "events_share": 0.1043,
+      "deaths_share": 0.4098,
+      "damage_share": 0.0066
+    },
+    {
+      "Hazard Category": "Non-Convective Wind",
+      "events": 51547,
+      "deaths": 308,
+      "injuries": 831,
+      "damage": 7776081069.0,
+      "events_share": 0.0826,
+      "deaths_share": 0.0315,
+      "damage_share": 0.0269
+    },
+    {
+      "Hazard Category": "Thunderstorm & Hail",
+      "events": 284229,
+      "deaths": 651,
+      "injuries": 2818,
+      "damage": 18248410265.0,
+      "events_share": 0.4555,
+      "deaths_share": 0.0665,
+      "damage_share": 0.0631
+    },
+    {
+      "Hazard Category": "Tornado",
+      "events": 17775,
+      "deaths": 528,
+      "injuries": 5381,
+      "damage": 15242832980.0,
+      "events_share": 0.0285,
+      "deaths_share": 0.0539,
+      "damage_share": 0.0527
+    },
+    {
+      "Hazard Category": "Tropical Cyclone",
+      "events": 4122,
+      "deaths": 490,
+      "injuries": 292,
+      "damage": 107141360826.0,
+      "events_share": 0.0066,
+      "deaths_share": 0.0501,
+      "damage_share": 0.3706
+    },
+    {
+      "Hazard Category": "Wildfire & Smoke",
+      "events": 3685,
+      "deaths": 411,
+      "injuries": 809,
+      "damage": 36847030480.0,
+      "events_share": 0.0059,
+      "deaths_share": 0.042,
+      "damage_share": 0.1275
+    },
+    {
+      "Hazard Category": "Winter & Cold",
+      "events": 114575,
+      "deaths": 1365,
+      "injuries": 3188,
+      "damage": 3562850659.0,
+      "events_share": 0.1836,
+      "deaths_share": 0.1395,
+      "damage_share": 0.0123
+    }
+  ],
+  "top_types_deaths": {
+    "Excessive Heat": 2190,
+    "Heat": 1821,
+    "Flash Flood": 909,
+    "Tornado": 528,
+    "Rip Current": 526,
+    "Wildfire": 411,
+    "Winter Weather": 409,
+    "Thunderstorm Wind": 375
+  },
+  "top_types_damage_B": {
+    "Hurricane (Typhoon)": 84.1,
+    "Flash Flood": 77.0,
+    "Wildfire": 36.8,
+    "Flood": 19.6,
+    "Tornado": 15.2,
+    "Tropical Storm": 14.6,
+    "Hail": 14.4,
+    "Storm Surge/Tide": 8.4
+  },
+  "heat_deaths": 4011,
+  "heat_death_share": 0.41,
+  "heat_damage_share": 0.0,
+  "top_states_damage_pc": {
+    "Louisiana": 10049.0,
+    "Hawaii": 4213.0,
+    "Texas": 2970.0,
+    "South Dakota": 2582.0,
+    "Florida": 2388.0,
+    "Nebraska": 1322.0
+  },
+  "top_states_deaths_pm": {
+    "Arizona": 387.5,
+    "Nevada": 243.4,
+    "Hawaii": 90.0,
+    "South Dakota": 71.3,
+    "Oregon": 67.6,
+    "Montana": 63.9
+  },
+  "top_states_damage_total_B": {
+    "Texas": 88.1,
+    "Florida": 52.5,
+    "Louisiana": 46.6,
+    "California": 28.1,
+    "Georgia": 9.7,
+    "North Carolina": 7.7
+  },
+  "tornado_peak_month": 5,
+  "tornado_night_share": 0.261,
+  "tornado_night_death_share": 0.555,
+  "tornado_deaths": 528,
+  "tornado_median_length_by_ef": {
+    "EF-Unknown": 0.53,
+    "EF0": 0.95,
+    "EF1": 2.76,
+    "EF2": 6.03,
+    "EF3": 10.29,
+    "EF4": 16.31,
+    "EF5": 5.4
+  },
+  "tornado_ef_counts": {
+    "EF-Unknown": 1632,
+    "EF0": 6062,
+    "EF1": 5763,
+    "EF2": 1417,
+    "EF3": 315,
+    "EF4": 44,
+    "EF5": 1
+  },
+  "tornado_ef_death_share": {
+    "EF-Unknown": 0.0,
+    "EF0": 0.004,
+    "EF1": 0.057,
+    "EF2": 0.184,
+    "EF3": 0.413,
+    "EF4": 0.343,
+    "EF5": 0.0
+  },
+  "strong_tornado_share_count": 0.024,
+  "strong_tornado_share_deaths": 0.756,
+  "enso_mean_events_per_month": {
+    "El Nino": 4951.0,
+    "La Nina": 4297.0,
+    "Neutral": 5916.0
+  },
+  "enso_months": {
+    "El Nino": 32,
+    "La Nina": 34,
+    "Neutral": 54
+  },
+  "power_outage_mentions": 44759,
+  "water_rescue_mentions": 8985,
+  "flood_events_with_rescue_share": 0.094,
+  "fatality_median_age": 52.0,
+  "fatality_male_share": 0.685,
+  "fatality_age_missing_share": 0.342,
+  "fatality_over65_share": 0.296,
+  "fatality_location_share": {
+    "Other / unknown": 0.36,
+    "Outdoors": 0.207,
+    "In a vehicle": 0.168,
+    "In water / boating": 0.116,
+    "At home (permanent)": 0.108,
+    "Mobile / trailer home": 0.041
+  },
+  "flood_deaths_in_vehicle_share": 0.359,
+  "tornado_deaths_mobile_home_share": 0.447,
+  "heat_deaths_over65_share": 0.392,
+  "heat_deaths_permanent_home_share": 0.082,
+  "rip_current_deaths": 526,
+  "rip_current_male_share": 0.85,
+  "fatalities_by_year_category": {
+    "Coastal, Surf & Fog": {
+      "2016": 67,
+      "2017": 75,
+      "2018": 86,
+      "2019": 86,
+      "2020": 72,
+      "2021": 96,
+      "2022": 73,
+      "2023": 84,
+      "2024": 71,
+      "2025": 53
+    },
+    "Flooding": {
+      "2016": 139,
+      "2017": 130,
+      "2018": 107,
+      "2019": 95,
+      "2020": 61,
+      "2021": 154,
+      "2022": 95,
+      "2023": 82,
+      "2024": 167,
+      "2025": 235
+    },
+    "Heat & Drought": {
+      "2016": 143,
+      "2017": 161,
+      "2018": 413,
+      "2019": 243,
+      "2020": 355,
+      "2021": 487,
+      "2022": 581,
+      "2023": 879,
+      "2024": 472,
+      "2025": 277
+    },
+    "Non-Convective Wind": {
+      "2016": 26,
+      "2017": 29,
+      "2018": 43,
+      "2019": 19,
+      "2020": 24,
+      "2021": 31,
+      "2022": 24,
+      "2023": 51,
+      "2024": 36,
+      "2025": 35
+    },
+    "Thunderstorm & Hail": {
+      "2016": 75,
+      "2017": 67,
+      "2018": 76,
+      "2019": 67,
+      "2020": 66,
+      "2021": 56,
+      "2022": 60,
+      "2023": 58,
+      "2024": 76,
+      "2025": 70
+    },
+    "Tornado": {
+      "2016": 18,
+      "2017": 37,
+      "2018": 12,
+      "2019": 46,
+      "2020": 77,
+      "2021": 107,
+      "2022": 25,
+      "2023": 92,
+      "2024": 54,
+      "2025": 65
+    },
+    "Tropical Cyclone": {
+      "2016": 23,
+      "2017": 133,
+      "2018": 67,
+      "2019": 5,
+      "2020": 63,
+      "2021": 29,
+      "2022": 121,
+      "2023": 5,
+      "2024": 96,
+      "2025": 0
+    },
+    "Wildfire & Smoke": {
+      "2016": 6,
+      "2017": 25,
+      "2018": 116,
+      "2019": 6,
+      "2020": 48,
+      "2021": 10,
+      "2022": 18,
+      "2023": 107,
+      "2024": 10,
+      "2025": 65
+    },
+    "Winter & Cold": {
+      "2016": 149,
+      "2017": 86,
+      "2018": 139,
+      "2019": 158,
+      "2020": 109,
+      "2021": 238,
+      "2022": 172,
+      "2023": 80,
+      "2024": 130,
+      "2025": 106
+    }
+  },
+  "counties": 3144,
+  "counties_with_declaration": 2695,
+  "covered_damage_share": 0.869,
+  "gap_counties": 131,
+  "gap_counties_examples": [
+    {
+      "County Label": "Summit, CO",
+      "dpr": 6653.0
+    },
+    {
+      "County Label": "Grand, UT",
+      "dpr": 4883.0
+    },
+    {
+      "County Label": "Malheur, OR",
+      "dpr": 4184.0
+    },
+    {
+      "County Label": "Garfield, CO",
+      "dpr": 3266.0
+    },
+    {
+      "County Label": "Baraga, MI",
+      "dpr": 2971.0
+    },
+    {
+      "County Label": "Las Animas, CO",
+      "dpr": 2855.0
+    },
+    {
+      "County Label": "Slope, ND",
+      "dpr": 2585.0
+    },
+    {
+      "County Label": "Union, NM",
+      "dpr": 2537.0
+    }
+  ],
+  "high_damage_counties": 1416,
+  "high_damage_counties_declared_share": 0.907,
+  "spearman_damage_pc_vs_declarations": 0.28,
+  "covered_share_by_year": {
+    "2016": 0.769,
+    "2017": 0.936,
+    "2018": 0.898,
+    "2019": 0.641,
+    "2020": 0.938,
+    "2021": 0.842,
+    "2022": 0.832,
+    "2023": 0.748,
+    "2024": 0.905,
+    "2025": 0.652
+  },
+  "covered_share_by_region": {
+    "Midwest": 0.611,
+    "Northeast": 0.727,
+    "South": 0.932,
+    "West": 0.49
+  },
+  "missing_raw_pct": {
+    "CATEGORY": 99.9,
+    "TOR_OTHER_WFO": 99.7,
+    "TOR_OTHER_CZ_FIPS": 99.7,
+    "TOR_OTHER_CZ_STATE": 99.7,
+    "TOR_OTHER_CZ_NAME": 99.7,
+    "TOR_WIDTH": 97.7,
+    "TOR_LENGTH": 97.7,
+    "TOR_F_SCALE": 97.7,
+    "FLOOD_CAUSE": 89.1,
+    "MAGNITUDE_TYPE": 60.9,
+    "MAGNITUDE": 47.5,
+    "BEGIN_AZIMUTH": 38.9,
+    "BEGIN_LOCATION": 38.9,
+    "END_RANGE": 38.9,
+    "BEGIN_RANGE": 38.9,
+    "END_AZIMUTH": 38.9,
+    "BEGIN_LON": 38.9,
+    "BEGIN_LAT": 38.9,
+    "END_LOCATION": 38.9,
+    "END_LON": 38.9,
+    "END_LAT": 38.9,
+    "DAMAGE_PROPERTY": 21.2,
+    "DAMAGE_CROPS": 21.1,
+    "EVENT_NARRATIVE": 19.3
+  },
+  "cleaning_steps": [
+    {
+      "step": "load raw NOAA files",
+      "details": [
+        655087,
+        51
+      ],
+      "fatalities": [
+        10184,
+        11
+      ],
+      "locations": [
+        563485,
+        11
+      ]
+    },
+    {
+      "step": "drop duplicate EVENT_IDs",
+      "removed": 0
+    },
+    {
+      "step": "keep 50 states + DC (drop marine areas & territories)",
+      "removed": 31112,
+      "examples": "GULF OF MEXICO, ATLANTIC NORTH, ATLANTIC SOUTH, PUERTO RICO, LAKE MICHIGAN, LAKE SUPERIOR"
+    },
+    {
+      "step": "drop marine-zone records inside state waters",
+      "removed": 0,
+      "marine": 0
+    },
+    {
+      "step": "Connecticut: legacy counties carried forward 2020-2025 (planning-region change)",
+      "rows": 48
+    },
+    {
+      "step": "resolve forecast zones to counties",
+      "zone_records": 252940,
+      "unmatched_by_code": 19596,
+      "recovered_by_name": 6589,
+      "still_unmatched": 13007,
+      "multi_county_zone_records": 30709
+    },
+    {
+      "step": "county names attached from Census",
+      "unmatched_fips": 203
+    },
+    {
+      "step": "timestamps + UTC standardisation",
+      "tz_codes": 9,
+      "unparsed_tz": 0,
+      "durations_set_null": 0
+    },
+    {
+      "step": "parse damage strings (K/M/B suffixes)",
+      "unparseable_property": 0,
+      "unparseable_crop": 0,
+      "property_blank_pct": 21.0
+    },
+    {
+      "step": "inflation-adjust damage to 2025 USD with annual CPI-U",
+      "factor_2016": 1.341
+    },
+    {
+      "step": "outlier review: billion-dollar records kept & flagged",
+      "n": 45
+    },
+    {
+      "step": "coordinates validated & back-filled",
+      "missing_before_pct": 40.5,
+      "missing_after_pct": 3.1,
+      "filled_from_locations": 0,
+      "filled_from_zone_centroid": 233344
+    },
+    {
+      "step": "narrative text mining (5 keyword flags)",
+      "power": 44759,
+      "rescue": 8985
+    },
+    {
+      "step": "join ONI -> ENSO phase",
+      "unmatched": 0
+    },
+    {
+      "step": "join Census population",
+      "county_pop_missing": 13210,
+      "state_pop_missing": 0
+    },
+    {
+      "step": "FEMA weather declarations 2016-2025 (county level)",
+      "rows": 13996,
+      "county_years": 8997
+    },
+    {
+      "step": "FINAL storm_events",
+      "rows": 623975,
+      "cols": 63
+    },
+    {
+      "step": "FINAL tornado_tracks",
+      "tornadoes": 15225,
+      "rows": 30450
+    },
+    {
+      "step": "FINAL storm_fatalities",
+      "rows": 9881,
+      "age_missing_pct": 34.2
+    },
+    {
+      "step": "FINAL county_year_panel",
+      "rows": 31426,
+      "counties": 3144
+    }
+  ],
+  "coord_source": {
+    "Event record": 370986,
+    "Zone centroid": 233344,
+    "None": 19645
+  },
+  "zone_type": {
+    "County": 371035,
+    "Forecast Zone": 252940
+  }
+}
