@@ -4,6 +4,7 @@ Uses PrintWindow (tools/winshot.ps1), so the capture works while other windows a
 Usage: python tools/capture_dashboards.py ["Dashboard name" ...]
 """
 import json
+import os
 import subprocess
 import sys
 import time
@@ -13,9 +14,11 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "figures" / "dashboards"
+# CAPTURE_SCRIPT / CAPTURE_OUT / CAPTURE_DASHES switch to another workbook (e.g. the Assignment 2 EDA workbook)
+SCRIPT = ROOT / "pipeline" / os.environ.get("CAPTURE_SCRIPT", "03_build_workbook.py")
+OUT = ROOT / os.environ.get("CAPTURE_OUT", "figures/dashboards")
 OUT.mkdir(parents=True, exist_ok=True)
-DASHES = ["Start Here", "1 Where & When", "2 Hazard Anatomy", "3 The Human Toll", "4 Does Help Follow Harm", "5 How Hazards Compound"]
+DASHES = os.environ["CAPTURE_DASHES"].split("|") if os.environ.get("CAPTURE_DASHES") else ["Start Here", "1 Where & When", "2 Hazard Anatomy", "3 The Human Toll", "4 Does Help Follow Harm", "5 How Hazards Compound"]
 TABLEAU = r"C:\Program Files\Tableau\Tableau 2026.2\bin\tableau.exe"
 
 
@@ -44,7 +47,7 @@ def kill():
 targets = sys.argv[1:] or DASHES
 layout = None
 for name in targets:
-    subprocess.run([sys.executable, str(ROOT / "pipeline" / "03_build_workbook.py"), name, "CAPTURE_tmp"], check=True, capture_output=True)
+    subprocess.run([sys.executable, str(SCRIPT), name, "CAPTURE_tmp"], check=True, capture_output=True)
     layout = json.loads((ROOT / "build" / "layout.json").read_text())
     kill()
     subprocess.Popen([TABLEAU, str(ROOT / "deliverables" / "CAPTURE_tmp.twbx")])
@@ -73,7 +76,7 @@ for name in targets:
     dash = img.crop((ox, oy, ox + 1600, oy + 860))
     dash.save(OUT / f"{slug}.png")
     for sheet, sx, sy, sw, sh in layout.get(name, []):
-        if sheet.startswith("V"):
+        if sheet[:1] in "VERCTG" and sheet[1:2].isdigit():
             dash.crop((sx, sy, sx + sw, sy + sh)).save(OUT / f"{sheet.split()[0]}_{slug}.png")
     print(f"{name}: origin {ox},{oy}, {time.time() - t0:.0f}s", flush=True)
 kill()

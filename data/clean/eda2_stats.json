@@ -1,0 +1,649 @@
+{
+ "summary": {
+  "Age at death": {
+   "n": 6497,
+   "mean": 49.218,
+   "median": 52.0,
+   "sd": 22.764,
+   "min": 0.0,
+   "q1": 31.0,
+   "q3": 67.0,
+   "max": 100.0,
+   "skew": -0.261
+  },
+  "Counties per declaration": {
+   "n": 671,
+   "mean": 19.665,
+   "median": 10.0,
+   "sd": 27.289,
+   "min": 0.0,
+   "q1": 3.0,
+   "q3": 24.0,
+   "max": 254.0,
+   "skew": 3.468
+  },
+  "Damage per damaging event ($k)": {
+   "n": 131161,
+   "mean": 2203.889,
+   "median": 6.219,
+   "sd": 103123.141,
+   "min": 0.01,
+   "q1": 1.585,
+   "q3": 25.187,
+   "max": 21797544.219,
+   "skew": 129.859
+  },
+  "Damage per resident ($)": {
+   "n": 31426,
+   "mean": 156.177,
+   "median": 0.404,
+   "sd": 2574.969,
+   "min": 0.0,
+   "q1": 0.0,
+   "q3": 5.365,
+   "max": 169188.808,
+   "skew": 40.083
+  },
+  "Days to declaration": {
+   "n": 671,
+   "mean": 52.49,
+   "median": 50.0,
+   "sd": 45.552,
+   "min": -2.0,
+   "q1": 8.0,
+   "q3": 78.0,
+   "max": 275.0,
+   "skew": 1.123
+  },
+  "Duration (hours)": {
+   "n": 623975,
+   "mean": 43.58,
+   "median": 0.27,
+   "sd": 149.654,
+   "min": 0.0,
+   "q1": 0.0,
+   "q3": 11.98,
+   "max": 743.98,
+   "skew": 4.09
+  },
+  "Events": {
+   "n": 31426,
+   "mean": 19.435,
+   "median": 14.0,
+   "sd": 22.144,
+   "min": 0.0,
+   "q1": 7.0,
+   "q3": 25.0,
+   "max": 567.0,
+   "skew": 6.539
+  },
+  "Hail size (in)": {
+   "n": 87698,
+   "mean": 1.264,
+   "median": 1.0,
+   "sd": 0.527,
+   "min": 0.13,
+   "q1": 1.0,
+   "q3": 1.5,
+   "max": 7.02,
+   "skew": 2.012
+  },
+  "Tornado path length (mi)": {
+   "n": 15225,
+   "mean": 3.325,
+   "median": 1.81,
+   "sd": 4.236,
+   "min": 0.01,
+   "q1": 0.54,
+   "q3": 4.43,
+   "max": 49.96,
+   "skew": 2.582
+  },
+  "Tornado path width (yd)": {
+   "n": 15225,
+   "mean": 204.352,
+   "median": 100.0,
+   "sd": 303.334,
+   "min": 1.0,
+   "q1": 50.0,
+   "q3": 230.0,
+   "max": 3960.0,
+   "skew": 3.575
+  },
+  "Wind speed (kt)": {
+   "n": 231087,
+   "mean": 53.272,
+   "median": 52.0,
+   "sd": 7.666,
+   "min": 1.0,
+   "q1": 50.0,
+   "q3": 56.0,
+   "max": 173.0,
+   "skew": 1.158
+  }
+ },
+ "n_events": 623975,
+ "n_fatalities": 9881,
+ "n_fatalities_with_age": 6497,
+ "n_counties": 3144,
+ "n_states": 51,
+ "n_declarations": 671,
+ "n_tornadoes": 15225,
+ "share_events_with_damage": 0.21,
+ "share_events_with_death": 0.0082,
+ "top1pct_damage_share": 0.949,
+ "damage_median_k": 6.2,
+ "damage_mean_k": 2203.9,
+ "hail_top": {
+  "1.0": 35815,
+  "1.75": 11142,
+  "0.75": 8885,
+  "1.25": 7941,
+  "0.88": 7448,
+  "1.5": 7397
+ },
+ "hail_n": 87698,
+ "hail_share_1in": 0.408,
+ "hail_share_std6": 0.897,
+ "wind_share_50kt": 0.307,
+ "wind_n": 231087,
+ "age_median": 52.0,
+ "age_share_65plus": 0.296,
+ "age_share_missing": 0.342,
+ "corr": {
+  "Population": {
+   "Population": 1.0,
+   "Events": 0.343,
+   "Flood events": 0.5,
+   "Injuries": 0.422,
+   "Deaths": 0.487,
+   "Damage": 0.356,
+   "Damage per resident": -0.127,
+   "Declared years": 0.046
+  },
+  "Events": {
+   "Population": 0.343,
+   "Events": 1.0,
+   "Flood events": 0.602,
+   "Injuries": 0.379,
+   "Deaths": 0.357,
+   "Damage": 0.372,
+   "Damage per resident": 0.199,
+   "Declared years": 0.082
+  },
+  "Flood events": {
+   "Population": 0.5,
+   "Events": 0.602,
+   "Flood events": 1.0,
+   "Injuries": 0.363,
+   "Deaths": 0.399,
+   "Damage": 0.393,
+   "Damage per resident": 0.159,
+   "Declared years": 0.179
+  },
+  "Injuries": {
+   "Population": 0.422,
+   "Events": 0.379,
+   "Flood events": 0.363,
+   "Injuries": 1.0,
+   "Deaths": 0.557,
+   "Damage": 0.283,
+   "Damage per resident": 0.124,
+   "Declared years": 0.087
+  },
+  "Deaths": {
+   "Population": 0.487,
+   "Events": 0.357,
+   "Flood events": 0.399,
+   "Injuries": 0.557,
+   "Deaths": 1.0,
+   "Damage": 0.334,
+   "Damage per resident": 0.174,
+   "Declared years": 0.158
+  },
+  "Damage": {
+   "Population": 0.356,
+   "Events": 0.372,
+   "Flood events": 0.393,
+   "Injuries": 0.283,
+   "Deaths": 0.334,
+   "Damage": 1.0,
+   "Damage per resident": 0.784,
+   "Declared years": 0.217
+  },
+  "Damage per resident": {
+   "Population": -0.127,
+   "Events": 0.199,
+   "Flood events": 0.159,
+   "Injuries": 0.124,
+   "Deaths": 0.174,
+   "Damage": 0.784,
+   "Damage per resident": 1.0,
+   "Declared years": 0.266
+  },
+  "Declared years": {
+   "Population": 0.046,
+   "Events": 0.082,
+   "Flood events": 0.179,
+   "Injuries": 0.087,
+   "Deaths": 0.158,
+   "Damage": 0.217,
+   "Damage per resident": 0.266,
+   "Declared years": 1.0
+  }
+ },
+ "pop_events_slope": 0.2,
+ "tor_corr_loglen_logdmg": 0.447,
+ "tor_n": 7251,
+ "state_corr_dpr_decl": 0.326,
+ "state_corr_dpr_decl_spearman": 0.431,
+ "state_top_dpr": [
+  [
+   "Louisiana",
+   1005.0
+  ],
+  [
+   "Hawaii",
+   421.0
+  ],
+  [
+   "Texas",
+   297.0
+  ]
+ ],
+ "state_top_decl": [
+  [
+   "California",
+   37
+  ],
+  [
+   "Florida",
+   37
+  ],
+  [
+   "Louisiana",
+   27
+  ]
+ ],
+ "hazard_share": {
+  "Coastal, Surf & Fog": {
+   "events": 0.018,
+   "deaths": 0.078,
+   "damage": 0.0
+  },
+  "Flooding": {
+   "events": 0.115,
+   "deaths": 0.129,
+   "damage": 0.34
+  },
+  "Heat & Drought": {
+   "events": 0.104,
+   "deaths": 0.41,
+   "damage": 0.007
+  },
+  "Non-Convective Wind": {
+   "events": 0.083,
+   "deaths": 0.031,
+   "damage": 0.027
+  },
+  "Thunderstorm & Hail": {
+   "events": 0.456,
+   "deaths": 0.067,
+   "damage": 0.063
+  },
+  "Tornado": {
+   "events": 0.028,
+   "deaths": 0.054,
+   "damage": 0.053
+  },
+  "Tropical Cyclone": {
+   "events": 0.007,
+   "deaths": 0.05,
+   "damage": 0.371
+  },
+  "Wildfire & Smoke": {
+   "events": 0.006,
+   "deaths": 0.042,
+   "damage": 0.127
+  },
+  "Winter & Cold": {
+   "events": 0.184,
+   "deaths": 0.139,
+   "damage": 0.012
+  }
+ },
+ "loc_top": {
+  "Coastal, Surf & Fog": "In water / boating",
+  "Flooding": "In a vehicle",
+  "Heat & Drought": "Other / unknown",
+  "Non-Convective Wind": "In a vehicle",
+  "Thunderstorm & Hail": "Outdoors",
+  "Tornado": "Mobile / trailer home",
+  "Tropical Cyclone": "At home (permanent)",
+  "Wildfire & Smoke": "Other / unknown",
+  "Winter & Cold": "In a vehicle"
+ },
+ "loc_vehicle_flood": 454,
+ "loc_mobile_tornado": 238,
+ "tornado_deaths": 533,
+ "loc_flood_total": 1265,
+ "loc_heat_unknown": 2554,
+ "heat_deaths": 4011,
+ "region_mix": {
+  "Midwest": {
+   "Coastal, Surf & Fog": 0.01,
+   "Flooding": 0.09,
+   "Heat & Drought": 0.067,
+   "Non-Convective Wind": 0.061,
+   "Thunderstorm & Hail": 0.515,
+   "Tornado": 0.034,
+   "Tropical Cyclone": NaN,
+   "Wildfire & Smoke": 0.001,
+   "Winter & Cold": 0.222
+  },
+  "Northeast": {
+   "Coastal, Surf & Fog": 0.01,
+   "Flooding": 0.144,
+   "Heat & Drought": 0.039,
+   "Non-Convective Wind": 0.094,
+   "Thunderstorm & Hail": 0.457,
+   "Tornado": 0.01,
+   "Tropical Cyclone": 0.004,
+   "Wildfire & Smoke": 0.0,
+   "Winter & Cold": 0.241
+  },
+  "South": {
+   "Coastal, Surf & Fog": 0.013,
+   "Flooding": 0.131,
+   "Heat & Drought": 0.144,
+   "Non-Convective Wind": 0.038,
+   "Thunderstorm & Hail": 0.51,
+   "Tornado": 0.036,
+   "Tropical Cyclone": 0.016,
+   "Wildfire & Smoke": 0.004,
+   "Winter & Cold": 0.108
+  },
+  "West": {
+   "Coastal, Surf & Fog": 0.05,
+   "Flooding": 0.105,
+   "Heat & Drought": 0.119,
+   "Non-Convective Wind": 0.214,
+   "Thunderstorm & Hail": 0.228,
+   "Tornado": 0.013,
+   "Tropical Cyclone": 0.0,
+   "Wildfire & Smoke": 0.021,
+   "Winter & Cold": 0.249
+  }
+ },
+ "enso_months": {
+  "El Nino": 32,
+  "La Nina": 34,
+  "Neutral": 54
+ },
+ "enso_per_month": {
+  "Coastal, Surf & Fog": {
+   "El Nino": 124.2,
+   "La Nina": 104.8,
+   "Neutral": 69.6
+  },
+  "Flooding": {
+   "El Nino": 616.8,
+   "La Nina": 387.6,
+   "Neutral": 717.3
+  },
+  "Heat & Drought": {
+   "El Nino": 486.2,
+   "La Nina": 520.6,
+   "Neutral": 589.4
+  },
+  "Non-Convective Wind": {
+   "El Nino": 457.9,
+   "La Nina": 566.8,
+   "Neutral": 326.3
+  },
+  "Thunderstorm & Hail": {
+   "El Nino": 1932.8,
+   "La Nina": 1144.1,
+   "Neutral": 3397.8
+  },
+  "Tornado": {
+   "El Nino": 144.0,
+   "La Nina": 91.2,
+   "Neutral": 186.4
+  },
+  "Tropical Cyclone": {
+   "El Nino": 21.8,
+   "La Nina": 30.6,
+   "Neutral": 44.2
+  },
+  "Wildfire & Smoke": {
+   "El Nino": 20.0,
+   "La Nina": 28.4,
+   "Neutral": 38.5
+  },
+  "Winter & Cold": {
+   "El Nino": 1147.4,
+   "La Nina": 1422.8,
+   "Neutral": 546.0
+  }
+ },
+ "events_by_year": {
+  "2016": 53301,
+  "2017": 54293,
+  "2018": 60175,
+  "2019": 64828,
+  "2020": 57665,
+  "2021": 58060,
+  "2022": 66502,
+  "2023": 72246,
+  "2024": 66388,
+  "2025": 70517
+ },
+ "events_growth": 0.247,
+ "hazard_growth": {
+  "Coastal, Surf & Fog": -0.356,
+  "Flooding": 0.032,
+  "Heat & Drought": 2.066,
+  "Non-Convective Wind": 0.264,
+  "Thunderstorm & Hail": 0.19,
+  "Tornado": 0.217,
+  "Tropical Cyclone": -0.252,
+  "Wildfire & Smoke": -0.17,
+  "Winter & Cold": 0.067
+ },
+ "month_peak": {
+  "Coastal, Surf & Fog": 12,
+  "Flooding": 7,
+  "Heat & Drought": 7,
+  "Non-Convective Wind": 3,
+  "Thunderstorm & Hail": 6,
+  "Tornado": 5,
+  "Tropical Cyclone": 9,
+  "Wildfire & Smoke": 8,
+  "Winter & Cold": 1
+ },
+ "month_peak_share": {
+  "Coastal, Surf & Fog": 0.165,
+  "Flooding": 0.152,
+  "Heat & Drought": 0.236,
+  "Non-Convective Wind": 0.166,
+  "Thunderstorm & Hail": 0.207,
+  "Tornado": 0.207,
+  "Tropical Cyclone": 0.386,
+  "Wildfire & Smoke": 0.178,
+  "Winter & Cold": 0.289
+ },
+ "deaths_by_year": {
+  "2016": 646,
+  "2017": 743,
+  "2018": 1059,
+  "2019": 725,
+  "2020": 875,
+  "2021": 1208,
+  "2022": 1169,
+  "2023": 1438,
+  "2024": 1112,
+  "2025": 906
+ },
+ "deaths_by_year_hazard": {
+  "Coastal, Surf & Fog": {
+   "2016": 67,
+   "2017": 75,
+   "2018": 86,
+   "2019": 86,
+   "2020": 72,
+   "2021": 96,
+   "2022": 73,
+   "2023": 84,
+   "2024": 71,
+   "2025": 53
+  },
+  "Flooding": {
+   "2016": 139,
+   "2017": 130,
+   "2018": 107,
+   "2019": 95,
+   "2020": 61,
+   "2021": 154,
+   "2022": 95,
+   "2023": 82,
+   "2024": 167,
+   "2025": 235
+  },
+  "Heat & Drought": {
+   "2016": 143,
+   "2017": 161,
+   "2018": 413,
+   "2019": 243,
+   "2020": 355,
+   "2021": 487,
+   "2022": 581,
+   "2023": 879,
+   "2024": 472,
+   "2025": 277
+  },
+  "Non-Convective Wind": {
+   "2016": 26,
+   "2017": 29,
+   "2018": 43,
+   "2019": 19,
+   "2020": 24,
+   "2021": 31,
+   "2022": 24,
+   "2023": 51,
+   "2024": 36,
+   "2025": 35
+  },
+  "Thunderstorm & Hail": {
+   "2016": 75,
+   "2017": 67,
+   "2018": 76,
+   "2019": 67,
+   "2020": 66,
+   "2021": 56,
+   "2022": 60,
+   "2023": 58,
+   "2024": 76,
+   "2025": 70
+  },
+  "Tornado": {
+   "2016": 18,
+   "2017": 37,
+   "2018": 12,
+   "2019": 46,
+   "2020": 77,
+   "2021": 107,
+   "2022": 25,
+   "2023": 92,
+   "2024": 54,
+   "2025": 65
+  },
+  "Tropical Cyclone": {
+   "2016": 23,
+   "2017": 133,
+   "2018": 67,
+   "2019": 5,
+   "2020": 63,
+   "2021": 29,
+   "2022": 121,
+   "2023": 5,
+   "2024": 96,
+   "2025": 0
+  },
+  "Wildfire & Smoke": {
+   "2016": 6,
+   "2017": 25,
+   "2018": 116,
+   "2019": 6,
+   "2020": 48,
+   "2021": 10,
+   "2022": 18,
+   "2023": 107,
+   "2024": 10,
+   "2025": 65
+  },
+  "Winter & Cold": {
+   "2016": 149,
+   "2017": 86,
+   "2018": 139,
+   "2019": 158,
+   "2020": 109,
+   "2021": 238,
+   "2022": 172,
+   "2023": 80,
+   "2024": 130,
+   "2025": 106
+  }
+ },
+ "state_dpm_top": [
+  [
+   "Arizona",
+   387.6
+  ],
+  [
+   "Nevada",
+   243.4
+  ],
+  [
+   "Hawaii",
+   90.0
+  ],
+  [
+   "South Dakota",
+   71.3
+  ]
+ ],
+ "state_dpm_bottom": [
+  [
+   "Massachusetts",
+   2.0
+  ],
+  [
+   "Connecticut",
+   3.9
+  ],
+  [
+   "Delaware",
+   4.0
+  ]
+ ],
+ "county_damage_share_top1pct": 0.566,
+ "county_zero_damage": 142,
+ "tornado_ef_counts": {
+  "EF0": 6057,
+  "EF1": 5759,
+  "EF-Unknown": 1632,
+  "EF2": 1417,
+  "EF3": 315,
+  "EF4": 44,
+  "EF5": 1
+ },
+ "tornado_night_share": 0.261,
+ "tornado_night_death_share": 0.555,
+ "tornado_by_region": {
+  "South": 8177,
+  "Midwest": 5629,
+  "West": 892,
+  "Northeast": 527
+ }
+}
