@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "pipeline" / os.environ.get("CAPTURE_SCRIPT", "03_build_workbook.py")
 OUT = ROOT / os.environ.get("CAPTURE_OUT", "figures/dashboards")
 OUT.mkdir(parents=True, exist_ok=True)
-DASHES = os.environ["CAPTURE_DASHES"].split("|") if os.environ.get("CAPTURE_DASHES") else ["Start Here", "1 Where & When", "2 Hazard Anatomy", "3 The Human Toll", "4 Does Help Follow Harm", "5 How Hazards Compound"]
+DASHES = os.environ["CAPTURE_DASHES"].split("|") if os.environ.get("CAPTURE_DASHES") else ["Start Here", "1 Where & When", "2 Hazard Anatomy", "3 The Human Toll", "4 Do Declarations Follow Harm", "5 How Hazards Compound"]
 TABLEAU = r"C:\Program Files\Tableau\Tableau 2026.2\bin\tableau.exe"
 
 

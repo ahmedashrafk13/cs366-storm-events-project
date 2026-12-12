@@ -1,0 +1,10 @@
+# Python 3.12; versions used to build the deliverables (Dec 2026)
+pandas==3.0.3
+numpy==2.4.6
+scipy==1.17.1
+networkx==3.6.1
+matplotlib==3.11.2
+python-pptx==1.0.2
+python-docx==1.2.0
+Pillow==12.3.0
+# Not Python: PowerShell (tools/winshot.ps1 window capture); Tableau Desktop 2026.2 (workbook, captures); Tectonic 0.15 or Overleaf pdfLaTeX (report PDF)

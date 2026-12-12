@@ -56,7 +56,7 @@ out["pcoords"] = {
 }
 
 # ---------------------------------------------------------------- V15 treemap (undeclared damage by county)
-cy = pd.read_csv(CLEAN / "county_year_panel.csv")
+cy = pd.read_csv(CLEAN / "county_year_panel.csv", dtype={"County FIPS": str})
 cy["Undeclared"] = np.where(cy["Federal Declarations"].fillna(0) == 0, cy["Total Damage"].fillna(0), 0)
 und = cy.groupby(["County Label"])["Undeclared"].sum().sort_values(ascending=False)
 tot_dmg = cy["Total Damage"].fillna(0).sum()
@@ -68,6 +68,48 @@ out["treemap"] = {
     "top10_share_of_undeclared": round(und.head(10).sum() / und.sum(), 3),
     "counties_with_undeclared": int((und > 0).sum()),
     "top_states": [[s, round(v / 1e9, 2)] for s, v in by_state.head(3).items()],
+}
+
+# ---------------------------------------------------------------- V2 calendar weeks, exactly as Tableau draws them
+# DATEPART('week') with Sunday as the first day: week 1 holds 1 January, so the first and last weeks can be partial.
+ev = pd.read_csv(CLEAN / "storm_events.csv", low_memory=False,
+                 usecols=["Begin Date", "Year", "Total Damage", "Deaths", "Hazard Category", "Event Type", "Region", "State"])
+ev["d"] = pd.to_datetime(ev["Begin Date"])
+jan1 = pd.to_datetime(ev["Year"].astype(str) + "-01-01")
+ev["Week"] = ((ev["d"].dt.dayofyear - 1) + (jan1.dt.dayofweek + 1) % 7) // 7 + 1
+wk = ev.groupby(["Year", "Week"]).agg(dmg=("Total Damage", "sum"), deaths=("Deaths", "sum"), first=("d", "min"))
+
+
+def week_span(y, w):
+    start = pd.Timestamp(f"{y}-01-01") - pd.Timedelta(days=(pd.Timestamp(f"{y}-01-01").dayofweek + 1) % 7) + pd.Timedelta(weeks=w - 1)
+    a, b = max(start, pd.Timestamp(f"{y}-01-01")), min(start + pd.Timedelta(days=6), pd.Timestamp(f"{y}-12-31"))
+    return f"{a:%d %b} - {b:%d %b %Y}"
+
+
+top_d = wk["dmg"].sort_values(ascending=False)
+top_k = wk["deaths"].sort_values(ascending=False)
+out["calendar"] = {
+    "definition": "Tableau DATEPART('week'), weeks start on Sunday, week 1 contains 1 January; damage in 2025 dollars",
+    "weeks": int(len(wk)),
+    "top_damage": [[week_span(y, w), round(v / 1e9, 1)] for (y, w), v in top_d.head(5).items()],
+    "top_deaths": [[week_span(y, w), int(v)] for (y, w), v in top_k.head(5).items()],
+    "top10_damage_share": round(float(top_d.head(10).sum() / wk["dmg"].sum()), 3),
+    "harvey_week_B": round(float(wk.loc[(2017, 34), "dmg"] / 1e9), 1),
+    "harvey_week_span": week_span(2017, 34),
+}
+
+# ---------------------------------------------------------------- numbers printed on the dashboards (2016-2025 baseline)
+tt = pd.read_csv(CLEAN / "tornado_tracks.csv", usecols=["Event ID", "Hour (local)", "Region", "Deaths"]).drop_duplicates("Event ID")
+tt["Night"] = (tt["Hour (local)"] >= 20) | (tt["Hour (local)"] < 6)
+south = tt[tt["Region"] == "South"]
+heat = ev[ev["Event Type"].isin(["Heat", "Excessive Heat"])]
+cyd = cy.groupby("County FIPS").agg(dmg=("Total Damage", "sum"), pop=("Population", "mean"), dec=("Federal Declarations", "sum"))
+out["annotations"] = {
+    "heat_types_deaths": int(heat["Deaths"].sum()),
+    "heat_types_damage_M": round(float(heat["Total Damage"].sum() / 1e6), 1),
+    "south_tornado_night_share": round(float(south["Night"].mean()), 3),
+    "south_tornado_night_death_share": round(float(south.loc[south["Night"], "Deaths"].sum() / south["Deaths"].sum()), 3),
+    "gap_counties": int(((cyd["dmg"] / cyd["pop"] >= 100) & (cyd["dec"] == 0)).sum()),
 }
 
 (CLEAN / "view_stats.json").write_text(json.dumps(out, indent=1))

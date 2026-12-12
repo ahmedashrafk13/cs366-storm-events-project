@@ -97,5 +97,63 @@
     1.77
    ]
   ]
+ },
+ "calendar": {
+  "definition": "Tableau DATEPART('week'), weeks start on Sunday, week 1 contains 1 January; damage in 2025 dollars",
+  "weeks": 530,
+  "top_damage": [
+   [
+    "20 Aug - 26 Aug 2017",
+    53.0
+   ],
+   [
+    "04 Nov - 10 Nov 2018",
+    21.8
+   ],
+   [
+    "07 Oct - 13 Oct 2018",
+    20.4
+   ],
+   [
+    "25 Sep - 01 Oct 2022",
+    18.3
+   ],
+   [
+    "23 Aug - 29 Aug 2020",
+    15.5
+   ]
+  ],
+  "top_deaths": [
+   [
+    "09 Jul - 15 Jul 2023",
+    355
+   ],
+   [
+    "22 Sep - 28 Sep 2024",
+    189
+   ],
+   [
+    "29 Jun - 05 Jul 2025",
+    159
+   ],
+   [
+    "06 Aug - 12 Aug 2023",
+    138
+   ],
+   [
+    "20 Jun - 26 Jun 2021",
+    136
+   ]
+  ],
+  "top10_damage_share": 0.642,
+  "harvey_week_B": 53.0,
+  "harvey_week_span": "20 Aug - 26 Aug 2017"
+ },
+ "annotations": {
+  "heat_types_deaths": 4011,
+  "heat_types_damage_M": 9.5,
+  "south_tornado_night_share": 0.315,
+  "south_tornado_night_death_share": 0.579,
+  "gap_counties": 131
  }
 }

@@ -129,7 +129,7 @@ DIMS = list(ORDERS)
 AX_TITLE = {"Hazard Category": "Hazard", "Death Type": "Direct / indirect", "Place": "Place of death", "Age Band": "Age"}
 BARW, NS = 0.035, 14
 GAP_AX = {0: 0.022, 1: 0.085, 2: 0.07, 3: 0.022}   # middle axes keep a gap above every category for its label
-CHAR_U = 0.029                      # x-units per character of 8 pt text at the dashboard size
+CHAR_U = 0.036                      # x-units per character of 8 pt text at the dashboard size
 sets_rows = []
 
 
@@ -172,7 +172,7 @@ for hsel in ["All"] + HAZ:
                     sets_rows.append({**sel, "Kind": "bar", "Shape ID": pid, "Vertex": v + 1, "X": x, "Y": yy, "Colour Key": "Axis bar",
                                       "Axis": AX_TITLE[dim], "From": c, "To": "", "Hazard Category": "", "Deaths": n,
                                       "Share": n / N, "Label": ""})
-                lab = f"{c}  {n:,} ({n / N:.0%})" if n / N >= (0.065 if k == 0 else 0.03) else ""
+                lab = f"{c}  {n / N:.0%}" if n / N >= (0.06 if k == 0 else 0.04) else ""
                 off = 0.035 + len(lab) * CHAR_U / 2
                 lx, ly = (k, top + GAP_AX[k] / 2) if middle else (k + (-off if k == 0 else off), (top + bot) / 2)
                 sets_rows.append({**sel, "Kind": "label", "Shape ID": f"lab|{k}|{c}", "Vertex": 1,
@@ -240,6 +240,9 @@ for ts in epi_types:
     ks = [t for t in ts if t in KEEP]
     for a, b in itertools.combinations(ks, 2):
         pairs[(a, b)] += 1
+NEP_ALL = NEP
+NEP = sum(1 for ts in epi_types if any(t in KEEP for t in ts))   # lift denominator, identical to V17's Tableau formula
+stats["episodes_with_retained_types"] = NEP
 idx = {t: i for i, t in enumerate(KEEP)}
 L = np.zeros((len(KEEP), len(KEEP)))
 for (a, b), n in pairs.items():
@@ -272,6 +275,17 @@ mx["Category B"] = mx["Type B"].map(type_cat)
 mx["Order A"] = mx["Type A"].map(ORD)
 mx["Order B"] = mx["Type B"].map(ORD)
 mx["Diagonal"] = (mx["Type A"] == mx["Type B"]).astype(int)
+mx["Scaffold"] = 0
+sc = pd.DataFrame([(a, b) for a in KEEP for b in KEEP], columns=["Type A", "Type B"])
+sc["Episodes"], sc["Episode Weight"], sc["Scaffold"] = 0, 0.0, 1
+sc["Category A"], sc["Category B"] = sc["Type A"].map(type_cat), sc["Type B"].map(type_cat)
+sc["Order A"], sc["Order B"] = sc["Type A"].map(ORD), sc["Type B"].map(ORD)
+sc["Diagonal"] = (sc["Type A"] == sc["Type B"]).astype(int)
+stats["matrix_cells"] = len(sc)
+stats["matrix_pairs_observed"] = int(mx[mx["Diagonal"] == 0][["Type A", "Type B"]].drop_duplicates().shape[0])
+stats["matrix_pairs_never"] = int(len(KEEP) * (len(KEEP) - 1) - stats["matrix_pairs_observed"])
+mx = pd.concat([mx, sc], ignore_index=True)
+mx["Year"] = mx["Year"].astype("Int64")
 mx.to_csv(CLEAN / "hazard_matrix.csv", index=False)
 print("hazard_matrix", mx.shape)
 
@@ -311,16 +325,20 @@ stats["network"]["small_components"] = [sorted(c) for c in small]
 comm = nx.community.greedy_modularity_communities(G, weight="weight")
 stats["network"]["communities"] = [sorted(c) for c in comm if len(c) > 1]
 deg = dict(G.degree())
+_top = set(sorted(KEEP, key=lambda t: -n_eps_type[t])[:16])
+LABELLED = {t for t in KEEP if t in _top or deg[t] >= 3}
+stats["network"]["labelled_nodes"] = len(LABELLED)
 stats["network"]["top_degree"] = sorted(deg.items(), key=lambda x: -x[1])[:8]
 
 nrows = []
-node_counts = mx[mx["Diagonal"] == 1].groupby(["Type A", "Year", "Region", "ENSO Phase"], as_index=False)["Episodes"].sum()
+node_counts = mx[(mx["Diagonal"] == 1) & (mx["Scaffold"] == 0)].groupby(["Type A", "Year", "Region", "ENSO Phase"], as_index=False)["Episodes"].sum()
 for _, r in node_counts.iterrows():
     x, y = pos[r["Type A"]]
     nrows.append({"Kind": "node", "Node": r["Type A"], "Type A": r["Type A"], "Type B": r["Type A"], "Edge": "", "End": 0, "X": round(x, 4), "Y": round(y, 4),
                   "Category A": type_cat[r["Type A"]], "Category B": type_cat[r["Type A"]], "Year": r["Year"], "Region": r["Region"],
-                  "ENSO Phase": r["ENSO Phase"], "Episodes": r["Episodes"], "Decade Lift": np.nan, "Degree": deg[r["Type A"]]})
-pair_counts = mx[mx["Diagonal"] == 0]
+                  "ENSO Phase": r["ENSO Phase"], "Episodes": r["Episodes"], "Decade Lift": np.nan, "Degree": deg[r["Type A"]],
+                  "Node Label": r["Type A"] if r["Type A"] in LABELLED else ""})
+pair_counts = mx[(mx["Diagonal"] == 0) & (mx["Scaffold"] == 0)]
 for a, b, n, lift in edges:
     sub = pair_counts[(pair_counts["Type A"] == a) & (pair_counts["Type B"] == b)]
     for _, r in sub.iterrows():
@@ -328,8 +346,10 @@ for a, b, n, lift in edges:
             x, y = pos[t]
             nrows.append({"Kind": "edge", "Node": "", "Type A": a, "Type B": b, "Edge": f"{a} + {b}", "End": end, "X": round(x, 4), "Y": round(y, 4),
                           "Category A": type_cat[a], "Category B": type_cat[b], "Year": r["Year"], "Region": r["Region"],
-                          "ENSO Phase": r["ENSO Phase"], "Episodes": r["Episodes"], "Decade Lift": round(lift, 2), "Degree": 0})
+                          "ENSO Phase": r["ENSO Phase"], "Episodes": r["Episodes"], "Decade Lift": round(lift, 2), "Degree": 0, "Node Label": ""})
 net = pd.DataFrame(nrows)
+net["Decade Episodes"] = net.apply(lambda r: pairs.get((r["Type A"], r["Type B"]), pairs.get((r["Type B"], r["Type A"]), 0))
+                                   if r["Kind"] == "edge" else n_eps_type[r["Type A"]], axis=1)
 net.to_csv(CLEAN / "hazard_network.csv", index=False)
 print("hazard_network", net.shape, stats["network"]["edges"], "edges")
 

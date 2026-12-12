@@ -1,5 +1,4 @@
 \documentclass[journal]{vgtc}
-\let\ifpdf\relax
 \onlineid{0}
 \vgtccategory{Application}
 \title{Storm Toll: Visualizing a Decade of Severe Weather Impact and Federal Response in the United States, 2016--2025}
@@ -17,6 +16,7 @@
 }
 \graphicspath{{figures/}}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{mathptmx}
 \usepackage{enumitem}
 \begin{document}
@@ -24,10 +24,10 @@
 \maketitle
 Severe weather is the most frequent natural hazard in the United States. Thunderstorms, floods, heat waves, winter storms, tornadoes and tropical cyclones together produced 623,975 recorded events in our study period, roughly 62,400.0 per year, and the annual count rose by 32\% between 2016 and 2025. The people who manage this risk ask different questions of the same record. A state emergency manager wants to know where and when to pre-position resources; a National Weather Service (NWS) warning coordinator wants to know which people are dying and where they are when warnings fail; a FEMA regional planner wants to know whether federal disaster declarations reach the places that are hurt; an insurer wants to understand the tail of the loss distribution.
 
-This project builds a single visual analytics tool that answers these questions from one consistent data model. Following Munzner's four levels of design ~\cite{munzner2014}, we first characterise the domain situation and stakeholders, then abstract the data (What) and the tasks (Why), and only then choose visual encodings and interactions (How). The contributions are: (1) a documented pipeline that turns seven messy public datasets into four analysis-ready tables, plus derived geometry tables for the radial, parallel-set and network views; (2) six task abstractions expressed as \{action, target\} pairs; (3) five linked Tableau dashboards with nineteen visualizations, shared cross-data-source parameters, filter, highlight, drill-down and URL actions; and (4) a set of evidence-based insights for the stakeholders, including a network analysis of compound hazards.
+This project builds a single visual analytics tool that answers these questions from one consistent data model. Following Munzner's four levels of design ~\cite{munzner2014}, we first characterise the domain situation and stakeholders, then abstract the data (What) and the tasks (Why), and only then choose visual encodings and interactions (How). The contributions are: (1) a documented pipeline that turns seven messy public datasets into four analysis-ready tables, plus derived geometry tables for the radial, parallel-set and network views; (2) five task abstractions expressed as \{action, target\} pairs; (3) five linked Tableau dashboards with nineteen visualizations, shared cross-data-source parameters, filter, highlight, drill-down and URL actions; and (4) a set of evidence-based insights for the stakeholders, including a network analysis of compound hazards.
 
 \subsection{Data Sources and Size}
-\begin{table}[tb]\caption{The seven public datasets combined in this project (2016-2025, downloaded 29 November 2026).}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.46\columnwidth}p{0.16\columnwidth}p{0.18\columnwidth}p{0.20\columnwidth}}\toprule
+\begin{table}[tb]\caption{The seven public datasets combined in this project (2016-2025, downloaded 29 November 2026).}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.460\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.160\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.180\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.200\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Dataset (provider)} & \textbf{Grain} & \textbf{Size} & \textbf{Role} \\
 \midrule
 Storm Events details (NOAA NCEI) ~\cite{noaa_se} & event & 655,087 x 51 & Main table \\
@@ -43,7 +43,7 @@ The main dataset is the NOAA Storm Events Database ~\cite{noaa_se}, compiled by 
 \subsection{Data Abstraction (What)}
 The dataset is primarily a multidimensional table whose keys are event, place and time and whose values are impacts; it also contains geometry (point positions and tornado paths) and two hierarchies (Region > State > County and Hazard category > Event type). Grouping events by NOAA episode (one storm system logged by one forecast office) derives a fourth dataset type, a network: event types are nodes and two types are linked when they occur in the same episode, weighted by lift (observed co-occurrence divided by the count expected by chance). The table below lists the attribute types and ordering directions used throughout the design.
 
-\begin{table}[tb]\caption{Data abstraction of the main attributes.}\label{tab:abstraction}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.38\columnwidth}p{0.22\columnwidth}p{0.24\columnwidth}p{0.16\columnwidth}}\toprule
+\begin{table}[tb]\caption{Data abstraction of the main attributes.}\label{tab:abstraction}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.380\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.220\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.240\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.160\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Attribute} & \textbf{Type} & \textbf{Ordering} & \textbf{Key/value} \\
 \midrule
 State, county, region & Categorical & - & Key \\
@@ -65,9 +65,17 @@ The raw data is imperfect in ways that matter for every chart. 41\% of events ar
 \begin{itemize}[leftmargin=*,itemsep=1pt]\item \textbf{Scope.} Kept the 50 states and DC; removed 31,112 marine and territory records; confirmed EVENT\_ID is unique.\item \textbf{Geography.} Mapped zones to counties with the NWS correlation file and, for renumbered zones, by matching the zone name to a county name; 239,933 of 252,940 zone records were placed (multi-county zones assigned to their most populous county).\item \textbf{Time.} Rebuilt timestamps from date parts, standardised the nine zone codes to UTC, derived duration, local hour and season.\item \textbf{Money.} Parsed K/M/B suffixes, kept blanks as missing, and converted to 2025 dollars with annual CPI-U (factor 1.341 for 2016).\item \textbf{Outliers.} Reviewed the largest records against known disasters (2018 Camp Fire, Hurricane Harvey, Hurricanes Michael, Laura and Ian, the 2023 Lahaina fire); all 45 billion-dollar events were kept and flagged.\item \textbf{Coordinates.} Range-checked, then back-filled from the locations file and zone centroids (missing 40.5\% to 3.1\%).\item \textbf{Derivation.} Nine hazard categories, per-capita rates, damage tiers, ENSO phase, a declared flag and five keyword flags mined from the narratives.\end{itemize}
 \begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Diagram with seven source boxes on the left feeding a pipeline box listing eight steps, which outputs four tables to Tableau.}]{10_pipeline}\caption{The pre-processing pipeline: seven sources, eight transformation steps, four analysis-ready tables.}\label{fig:pipeline}\end{figure*}
 \subsection{Task Abstraction (Why)}
-Exploratory analysis (submitted as Task 2) led to five objectives, each an \{action, target\} pair tied to a stakeholder ~\cite{munzner2014}; instructor feedback on the draft asked for an expert audience, which added a sixth, network-level objective:
+Exploratory analysis (Assignment 2 and Task 2) led to five objectives, each an \{action, target\} pair tied to the domain experts who would use it ~\cite{munzner2014}. An earlier draft had a sixth, network-level objective; it is now part of O3, because compound episodes are one more way to compare hazard severity and its consequences. All nineteen views map to exactly one objective.
 
-\begin{itemize}[leftmargin=*,itemsep=1pt]\item \textbf{O1 Locate} geographic hotspots of harm, normalised per resident (emergency managers, FEMA).\item \textbf{O2 Discover} trends and seasonal and diurnal cycles of each hazard (NWS, emergency managers).\item \textbf{O3 Compare} hazard types by human versus economic toll and identify the extremes (insurers, planners).\item \textbf{O4 Summarize} the distribution of victims by age, sex and place of death (public health, NWS outreach).\item \textbf{O5 Identify} the relationship between damage and federal declarations, and the outliers where harm received none (FEMA, legislators).\item \textbf{O6 Explore} the topology of hazards that co-occur within one storm episode and compare the toll of compound versus single-hazard episodes (NWS forecasters, emergency managers, catastrophe modellers).\end{itemize}
+\begin{table}[tb]\caption{The five analytical objectives, their stakeholders and the views that serve them.}\label{tab:objectives}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.480\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.300\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.220\columnwidth-2\tabcolsep\relax}}\toprule
+\textbf{Objective \{action, target\}} & \textbf{Stakeholders} & \textbf{Views} \\
+\midrule
+O1 Locate geographic hotspots of severe-weather impact, per resident & State emergency managers, FEMA regional planners & V1 \\
+O2 Discover temporal, seasonal and diurnal patterns of each hazard & NWS warning coordinators, emergency managers & V2, V3, V6, V7 \\
+O3 Compare hazard severity, compound-event relationships and their consequences & Insurers, catastrophe modellers, NWS forecasters & V4, V5, V8, V17-V19 \\
+O4 Summarize (characterise) human vulnerability and multidimensional state mortality profiles & Public-health and NWS outreach teams & V9-V12 \\
+O5 Identify geographic disparities in federal disaster declaration coverage & FEMA regional planners, state legislators & V13-V16 \\
+\bottomrule\end{tabular}\end{table}
 \section{Visualization Design and Insights}
 \subsection{Global Design Decisions}
 Each dashboard contains three or four views plus a row of KPI tiles, keeping the number of simultaneous views within the 4 $\pm$ 1 chunks of working memory ~\cite{cowan2001,johnson2014}. Pages read top-to-bottom and left-to-right: title, shared controls, KPIs, overview, detail. Following the effectiveness principle ~\cite{mackinlay1986,cleveland1984}, the most important attribute of every view is encoded with position on a common scale or aligned length; colour hue is used only for categorical hazards (identity channel) and luminance only for ordered values (magnitude channel), satisfying expressiveness.
@@ -78,7 +86,7 @@ Because the audience must read each view in seconds during a briefing, every cha
 
 The idioms target an expert audience and follow the course's guidance on choosing an idiom from the data type. Multidimensional tables are shown with parallel sets (categorical attributes, V10) and parallel coordinates (quantitative attributes, V12); the cyclic hour key is laid out radially (V7), where angle is the natural axis orientation for a cycle; containment is shown with a treemap (V15); and the episode network is shown twice, as an adjacency matrix (V17), which scales to dense graphs and avoids edge crossings, and as a force-directed node-link diagram (V18), which reveals topology and clusters. Tableau has no native radial, parallel-set or network marks, so their geometry (polygon vertices, ribbon curves, node positions) is computed in Python and drawn as polygon and line marks; the data rows keep year, region and ENSO keys so the shared controls still filter them.
 
-Seven parameters (start year, end year, hazard, region, ENSO phase, impact metric, map view) are implemented as calculated boolean filters, so one control acts consistently on all data sources and keeps its value when the user switches pages. Within pages, click-to-filter and hover-highlight actions link the views; Region > State > County and Hazard > Event type hierarchies support drill-down; every mark has a written tooltip; and a URL action opens the official NOAA record of any tornado. Heavy-tailed quantities are shown with log scales, per-capita rates and box plots rather than means.
+Seven parameters (start year, end year, hazard, region, ENSO phase, impact metric, map view) are implemented as calculated boolean filters, so one control keeps its value when the user switches pages. They do not mean the same thing everywhere, because not every table has every key, and each view states its scope in its subtitle and on the Start Here page: the county-year and FEMA tables (page 4) have no hazard or ENSO key; V10 uses decade totals (hazard and region only); V11 compares two fixed five-year windows and ignores the year controls; on page 5 the hazard control keeps the rows of that group in V17, the links touching it in V18 and the episodes whose main hazard it is in V19. If the start year is set after the end year, the range is read swapped instead of returning an empty view. Numbers written on the charts are labelled as 2016-2025 baselines. Within pages, click-to-filter and hover-highlight actions link the views; Region > State > County and Hazard > Event type hierarchies support drill-down; every mark has a written tooltip; and a URL action opens the official NOAA record of any tornado. Heavy-tailed quantities are shown with log scales, per-capita rates and box plots rather than means.
 
 \begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Tableau dashboard with a dark title bar, a row of controls, five KPI tiles, a tile-grid map of states, a stacked bar chart by year, a month by hazard heatmap and a top-N bar chart.}]{1_Where_When}\caption{Dashboard 1, Where and When, with its shared controls, KPI tiles and four linked views (V1-V4).}\label{fig:d1}\end{figure*}
 \subsection{Dashboard 1: Where and When (O1, O2, O3)}
@@ -98,9 +106,9 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \textbf{Why.} Discover trends and seasonal cycles at once, and locate the extreme weeks (outliers) in ten years of data.
 
-\textbf{How.} Calendar heatmap: 523 area marks in a year-by-week matrix (spatial regions). Colour is binned into five named severity tiers in real units (for damage: under \$10M, \$10M-100M, \$100M-1B, \$1B-10B, over \$10B per week; for deaths: 0-4 up to 60+), which reads more easily than a continuous log scale. A strip under the chart names the notable weeks.
+\textbf{How.} Calendar heatmap: 530 area marks in a year-by-week matrix (spatial regions). Colour is binned into five named severity tiers in real units (for damage: under \$10M, \$10M-100M, \$100M-1B, \$1B-10B, over \$10B per week; for deaths: 0-4 up to 60+), which reads more easily than a continuous log scale. A strip under the chart names the notable weeks.
 
-\textbf{Insight.} The decade's damage is concentrated in a handful of dark cells: the week of 21 August 2017 (Hurricane Harvey) alone caused \$67.2B, 23\% of all damage, and the ten worst of 523 weeks hold 67\%. With the metric set to deaths, the darkest week is 10 July 2023 (350 deaths in a heat wave), followed by the week of Hurricane Helene in September 2024 (189).
+\textbf{Insight.} The decade's damage is concentrated in a handful of dark cells. Using the calendar's own Sunday-to-Saturday weeks, the week of Hurricane Harvey (20 Aug - 26 Aug 2017) alone caused \$53.0B in 2025 dollars, 18\% of all damage, and the ten worst of 530 weeks hold 64\%. With the metric set to deaths, the darkest week is 09 Jul - 15 Jul 2023 (355 deaths in a heat wave), followed by the week of Hurricane Helene (22 Sep - 28 Sep 2024, 189).
 
 \subsection{V3: Seasonal profiles (small multiples)}
 \begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Nine stacked area sparklines by month, each peaking in a different season.}]{V3_1_Where_When}\caption{V3, Seasonal profiles (small multiples) (screenshot from the Tableau dashboard).}\label{fig:v3}\end{figure}
@@ -118,7 +126,7 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \textbf{Why.} Compare each hazard's frequency with its human and economic toll.
 
-\textbf{How.} Cleveland dot plot: point marks on one aligned common scale (the highest-ranked magnitude channel), hue for the three measures (grey events, red deaths, orange damage). Each dot carries its percentage label; clicking a hazard filters the page.
+\textbf{How.} Cleveland dot plot: point marks on one aligned common scale (the highest-ranked magnitude channel), hue for the three measures (blue events, red deaths, orange damage). Each dot carries its percentage label; clicking a hazard filters the page.
 
 \textbf{Insight.} The three dots rarely coincide. Heat is 10\% of events but 41\% of deaths; thunderstorms and hail are 46\% of events but 7\% of deaths; tropical cyclones are 0.7\% of events but 37\% of damage.
 
@@ -130,7 +138,7 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \textbf{Why.} Compare hazards on two outcomes at once and find the outliers in each direction (correlation and outliers).
 
-\textbf{How.} Bubble plot with log scales on both axes (position on common scales), area for event count (the least important attribute, on the least effective channel). Only event types that both killed and cost money are shown, because zeros cannot be placed on a log axis. Two annotations name the extremes (``Heat: \textasciitilde{}4,000 deaths, under \$10M of damage'' and ``Hurricanes: \$84B damage, 259 deaths'').
+\textbf{How.} Bubble plot with log scales on both axes (position on common scales), area for event count (the least important attribute, on the least effective channel). Only event types that both killed and cost money are shown, because zeros cannot be placed on a log axis. An annotation, marked as a 2016-2025 baseline, names the extreme: heat and excessive heat killed 4,011 people for \$9.5M of damage.
 
 \textbf{Insight.} Heat sits in the top-left corner (over 1,000 deaths, little damage) and hurricanes in the bottom-right; hail is frequent and costly (\$14.4B) but killed only 9 people in ten years. No single severity score could rank these hazards.
 
@@ -140,7 +148,7 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \textbf{Why.} Locate tornado corridors and compare where night-time tornadoes occur.
 
-\textbf{How.} Line marks on a basemap (position); dark hue for night tracks drawn on top of light day tracks. Annotations label Dixie Alley and the Great Plains. Clicking a track opens its NOAA record (URL action).
+\textbf{How.} Line marks on a basemap (position); dark hue for night tracks drawn on top of light day tracks. Annotations, marked as 2016-2025 baselines, give the South's night share and label the mostly daytime Great Plains. Clicking a track opens its NOAA record (URL action).
 
 \textbf{Insight.} Night tornadoes are a Southern problem: 31.5\% of tornadoes in the South begin at night, against 23.4\% in the Midwest and 2.4\% in the West, and in the South these night tornadoes cause 58\% of tornado deaths. The dark tracks cluster in the Mississippi and Tennessee valleys, a region long associated with high tornado fatality rates ~\cite{ashley2007}.
 
@@ -150,7 +158,7 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \textbf{Why.} Discover diurnal cycles, compare them across hazards and identify anomalies.
 
-\textbf{How.} Radial layout: one ring per hazard and one sector per hour, drawn as precomputed polygons. A cyclic key is mapped to angle so that 23:00 sits next to 00:00, which a rectangular heatmap splits across its two edges. Rings are ordered by each hazard's circular mean hour, so neighbouring rings have similar rhythms, and a 7-degree gap marks midnight. Colour is a 7-class diverging red-blue scheme (red above, blue below an even clock, grey near 1), which suits a value with a meaningful midpoint. A numbered key under the clock names the rings.
+\textbf{How.} Radial layout: one ring per hazard and one sector per hour, drawn as precomputed polygons. A cyclic key is mapped to angle so that 23:00 sits next to 00:00, which a rectangular heatmap splits across its two edges. Rings are ordered by each hazard's circular mean hour, so neighbouring rings have similar rhythms, and a 7-degree gap marks midnight. Colour is a 7-class diverging red-blue scheme (red above, blue below an even clock, cream near 1), which suits a value with a meaningful midpoint. A numbered key under the clock names the rings.
 
 \textbf{Insight.} 51\% of thunderstorm and hail events begin between 15:00 and 19:00 (mean resultant length R = 0.533, the most concentrated rhythm). Tornadoes peak at 17:00, but 26\% occur at night and these cause 56\% of tornado deaths. Anomaly: 51\% of heat events start at 00:00, a recording convention for day-long events rather than a real peak.
 
@@ -188,79 +196,81 @@ Seven parameters (start year, end year, hazard, region, ENSO phase, impact metri
 
 \subsection{V11: Dumbbell chart of change in deaths}
 \begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Dumbbell chart; the heat row has by far the longest line, from about 260 to about 540.}]{V11_3_The_Human_Toll}\caption{V11, Dumbbell chart of change in deaths (screenshot from the Tableau dashboard).}\label{fig:v11}\end{figure}
-\textbf{What.} Key: hazard (categorical). Values: average deaths per year in 2016-2020 and in 2021-2025 (derived).
+\textbf{What.} Key: hazard (categorical). Values: deaths per year in two fixed windows, 2016-2020 and 2021-2025 (derived; the denominator is always five calendar years, so a year without deaths still counts).
 
 \textbf{Why.} Compare two periods and identify which hazards are getting deadlier.
 
-\textbf{How.} Dumbbell chart: two point marks per hazard on a common scale joined by a line whose length encodes the change; hue separates the periods (grey earlier, red later). Each later-period dot is labelled with its value and percentage change. It replaces a spaghetti line chart in which nine overlapping lines hid the change.
+\textbf{How.} Dumbbell chart: two point marks per hazard on a common scale joined by a line whose length encodes the change; hue separates the periods (blue earlier, red later). Each later-period dot is labelled with its value and percentage change (``none in 2016-20'' when the earlier window is zero). The view deliberately ignores the year controls, so it always compares two complete five-year windows; hazard, region and ENSO still apply. It replaces a spaghetti line chart in which nine overlapping lines hid the change.
 
 \textbf{Insight.} Heat deaths more than doubled, from 263 to 539 a year (+105\%). Tornado deaths rose 81\% and flood deaths 38\%, while thunderstorm and tropical-cyclone deaths fell slightly.
 
 \subsection{V12: Parallel coordinates of state risk profiles}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel coordinates with six axes and 51 coloured lines; many lines cross between exposure and lethality.}]{V12_3_The_Human_Toll}\caption{V12, Parallel coordinates of state risk profiles (screenshot from the Tableau dashboard).}\label{fig:v12}\end{figure}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Parallel coordinates with six axes and 51 thin coloured lines; many lines cross between exposure and lethality.}]{V12_3_The_Human_Toll}\caption{V12, Parallel coordinates of state risk profiles (screenshot from the Tableau dashboard).}\label{fig:v12}\end{figure}
 \textbf{What.} Items: 51 states. Six derived quantitative attributes: exposure (events per 100k residents per year), economic loss (damage per resident per year), loss per event, lethality (deaths per 1,000 events), mortality and morbidity (per million residents per year).
 
 \textbf{Why.} Compare multivariate profiles, discover correlations between neighbouring axes and identify outlier states.
 
-\textbf{How.} Parallel coordinates: one polyline per state across six vertical axes. Each axis is log-scaled and rescaled from the lowest to the highest state, because the rates span up to three orders of magnitude; lines that cross between two axes signal a negative correlation, parallel lines a positive one. Hue encodes census region (a 4-class colour-blind-safe palette) and the highest states are labelled. Clicking a line filters the page to that state.
+\textbf{How.} Parallel coordinates: one polyline per state across six vertical axes. Each axis is log-scaled and rescaled from the lowest to the highest state, because the rates span up to three orders of magnitude (an axis on which every state has the same value is drawn at mid-height instead of dividing by zero). Line crossings show reversals in the ordering of states between two axes: frequent crossings suggest an inverse rank relationship, but they do not establish one, so the strength is quantified with Spearman rank correlations. Hue encodes census region (a 4-class colour-blind-safe palette); only the extreme states are labelled and hovering traces any line.
 
 \textbf{Insight.} No state leads on every axis: South Dakota has the most events per resident, Louisiana the highest loss per resident, Florida the costliest events and Arizona the highest mortality (387.5 deaths per million over the decade), while Oklahoma leads on injuries. Economic loss and loss per event move together (Spearman rho = 0.83), but exposure and lethality are negatively related (rho = -0.52): states with many recorded events, mostly hail and wind on the Plains, lose few lives per event, while the desert Southwest records few events that kill.
 
-\subsection{Dashboard 4: Does Help Follow Harm? (O5)}
-\begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Dashboard with a bivariate county choropleth and its key, a quadrant scatterplot, a county treemap and declaration-lag box plots.}]{4_Does_Help_Follow_Harm}\caption{Dashboard 4, Does Help Follow Harm? (V13-V16).}\end{figure*}
+\subsection{Dashboard 4: Do Declarations Follow Harm? (O5)}
+Page 4 measures formal FEMA disaster declarations, not assistance. A declaration date is when the President approves the request; money arrives later, and a county without a declaration may still receive state aid, insurance payouts or other federal programmes. The views therefore speak of declaration coverage, not of help.
+
+\begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Dashboard with a bivariate county choropleth and its key, a quadrant scatterplot, a county treemap and declaration-lag box plots.}]{4_Do_Declarations_Follow_Harm}\caption{Dashboard 4, Do Declarations Follow Harm? (V13-V16).}\end{figure*}
 \subsection{V13: Bivariate choropleth}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={County map in a red-blue bivariate palette with a 3 by 3 key of county counts.}]{V13_4_Does_Help_Follow_Harm}\caption{V13, Bivariate choropleth (screenshot from the Tableau dashboard).}\label{fig:v13}\end{figure}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={County map in a red-blue bivariate palette with a 3 by 3 key of county counts.}]{V13_4_Do_Declarations_Follow_Harm}\caption{V13, Bivariate choropleth (screenshot from the Tableau dashboard).}\label{fig:v13}\end{figure}
 \textbf{What.} Keys: county (spatial). Values: damage per resident per year and share of years with a weather declaration, each binned into terciles (derived with FIXED level-of-detail expressions).
 
-\textbf{Why.} Locate counties by two attributes at once and identify those with high damage but little federal response.
+\textbf{Why.} Locate counties by two attributes at once and identify those with high damage but few federal declarations.
 
-\textbf{How.} Choropleth with two modes chosen by a parameter. The default highlights only the decision-relevant class (red = high damage, rarely declared; blue-grey = high damage, declared), because a full 3 x 3 bivariate palette is hard to decode at a glance. The second mode shows all nine classes. The key is a small heatmap that counts the counties in each class, and hovering a key cell highlights those counties.
+\textbf{How.} Choropleth with two modes chosen by a parameter. The default highlights only the decision-relevant class (red = high damage, rarely declared; blue = high damage, declared), because a full 3 x 3 bivariate palette is hard to decode at a glance. The second mode shows all nine classes. The key is a small heatmap that counts the counties in each class, and hovering a key cell highlights those counties.
 
 \textbf{Insight.} Of 3,108 counties in the lower 48, 488 combine high damage with frequent declarations, mostly along the Gulf and Atlantic coasts, while 223 have high damage but a declaration in fewer than one year in five; these bright-red counties cluster in the northern Plains and the interior West.
 
 \subsection{V14: Damage versus declarations with median quadrants}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatterplot with a horizontal median line at three declarations and a red band of counties along zero declarations.}]{V14_4_Does_Help_Follow_Harm}\caption{V14, Damage versus declarations with median quadrants (screenshot from the Tableau dashboard).}\label{fig:v14}\end{figure}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Scatterplot with a horizontal median line at three declarations and a red band of counties along zero declarations.}]{V14_4_Do_Declarations_Follow_Harm}\caption{V14, Damage versus declarations with median quadrants (screenshot from the Tableau dashboard).}\label{fig:v14}\end{figure}
 \textbf{What.} Item: county. Values: damage per resident (quantitative, log scale) and number of weather declarations (quantitative). Derived: response status.
 
-\textbf{Why.} Correlate damage with federal response and identify outliers.
+\textbf{Why.} Correlate damage with federal declarations and identify outliers.
 
-\textbf{How.} Scatterplot (position on two common scales) with median reference lines that divide counties into four quadrants; hue for status; an annotation points to the 131 high-damage counties with no declaration.
+\textbf{How.} Scatterplot (position on two common scales) with median reference lines that divide counties into four quadrants; hue for status; an annotation, marked as a 2016-2025 baseline, points to the 131 high-damage counties with no declaration.
 
 \textbf{Insight.} The median county lost \$85.8 per resident over the decade and received 3 declarations. The association is only moderate (Spearman rho = 0.28); 131 counties lie in the high-damage, zero-declaration corner.
 
 \subsection{V15: County treemap of undeclared damage}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Treemap of counties grouped by state; Harris County, Texas is the largest block and several dark-red blocks mark undeclared damage.}]{V15_4_Does_Help_Follow_Harm}\caption{V15, County treemap of undeclared damage (screenshot from the Tableau dashboard).}\label{fig:v15}\end{figure}
-\textbf{What.} Hierarchy: state > county (containment). Size: county damage (2025 \$). Colour: share of that damage that fell in years with no federal weather declaration (derived, sequential).
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Treemap of counties grouped by state; Jefferson, CO and Dallas, TX are the largest blocks of undeclared damage.}]{V15_4_Do_Declarations_Follow_Harm}\caption{V15, County treemap of undeclared damage (screenshot from the Tableau dashboard).}\label{fig:v15}\end{figure}
+\textbf{What.} Hierarchy: state > county (containment). Size: damage in county-years with no federal weather declaration (2025 \$, derived). Colour: that amount as a share of the county's total damage (derived, sequential).
 
-\textbf{Why.} Summarize where the money was lost and identify the large blocks of damage that received no federal response.
+\textbf{Why.} Identify where the damage without a declaration is concentrated, in dollars, and how much of each county's loss it represents.
 
-\textbf{How.} Treemap: nested rectangles whose area encodes damage, grouped by state, the idiom for showing a containment hierarchy with a size attribute; sequential red luminance encodes the undeclared share, so a large dark block is the response gap in dollars. The largest counties are labelled.
+\textbf{How.} Treemap: nested rectangles grouped by state, the idiom for a containment hierarchy with a size attribute. Area encodes the undeclared dollars directly, so the biggest rectangles are the biggest gaps; an earlier version sized by total damage, where a large rectangle could hide a small gap. Sequential red luminance adds the undeclared share. The largest counties are labelled.
 
 \textbf{Insight.} Of all recorded damage, \$33.8B (13\%) fell in county-years without a declaration. It is concentrated: the ten largest counties hold 52\% of it, led by Jefferson, CO (\$5.44B) and Dallas, TX (\$3.98B), mostly urban hail. By damage per resident, the list is different: Summit County, CO (\$6,653 per resident), Grand County, UT (\$4,883) and Malheur County, OR (\$4,184) top the list. Of the 131 gap counties, 76 are in the Midwest and 51 in the West (none in the South); their damage is dominated by wildfire (25\%) and high wind (19\%). A plausible cause, to be tested with FEMA's per-capita damage indicators, is that one costly event in a sparsely populated county does not reach the state-wide threshold for a declaration.
 
-\subsection{V16: Declaration lag}
-\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Box plots of days to declaration by incident type, with orange emergency dots near zero and blue major-disaster dots spread to 280 days.}]{V16_4_Does_Help_Follow_Harm}\caption{V16, Declaration lag (screenshot from the Tableau dashboard).}\label{fig:v16}\end{figure}
+\subsection{V16: Days to a federal disaster declaration}
+\begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Box plots of days to declaration by incident type, with orange emergency dots near zero and blue major-disaster dots spread to 280 days.}]{V16_4_Do_Declarations_Follow_Harm}\caption{V16, Days to a federal disaster declaration (screenshot from the Tableau dashboard).}\label{fig:v16}\end{figure}
 \textbf{What.} Item: declaration (671 weather declarations, a fifth joined dataset from OpenFEMA). Keys: incident type (categorical). Value: days from incident start to declaration (quantitative).
 
-\textbf{Why.} Summarize and compare the distribution of response times; locate the slowest cases.
+\textbf{Why.} Summarize and compare how long declarations take; locate the slowest cases. The measure ends at the declaration date, not when assistance arrives.
 
 \textbf{How.} Strip plot of every declaration with box plots per incident type; hue separates emergencies from major disasters.
 
 \textbf{Insight.} Emergency declarations come within a median of 1 day, but major disaster declarations, which unlock individual and public assistance, take a median of 59.5 days, and 19\% take more than 90. Tornadoes are fastest (15.5 days) and winter storms slowest (70); the West waits a median of 76 days against 40.5 in the South.
 
-\subsection{Dashboard 5: How Hazards Compound (O6)}
+\subsection{Dashboard 5: How Hazards Compound (O3)}
 \begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Dashboard with KPI tiles, a large seriated adjacency matrix on the left, a force-directed network at top right and share-flow bars at bottom right.}]{5_How_Hazards_Compound}\caption{Dashboard 5, How Hazards Compound (V17-V19).}\end{figure*}
-NOAA groups events into episodes, one storm system as logged by one forecast office. The decade contains 90,351 episodes, and 30\% of them contain two or more distinct event types. Page 5 treats the event types as a network: 38 types that occur in at least 50 episodes are nodes (6 rarer types are left out), and a link's strength is lift, the number of episodes containing both types divided by the number expected if they were independent. The same network is shown as a matrix and as a node-link diagram, the two idioms compared in the course, and hovering a row of the matrix highlights the same type in the diagram.
+NOAA groups events into episodes, one storm system as logged by one forecast office. The decade contains 90,351 episodes, and 30\% of them contain two or more distinct event types. Page 5 treats the event types as a network: 38 types that occur in at least 50 episodes are nodes (6 rarer types are left out), and a link's strength is lift, the number of episodes containing both types divided by the number expected if they were independent. The lift denominator is the number of episodes that contain at least one retained type (90,259 of 90,351; the other 92 hold only rare types), in Python and in Tableau alike. The same network is shown as a matrix and as a node-link diagram, the two idioms compared in the course, and hovering a row of the matrix highlights the same type in the diagram. The hazard control selects a different subset in each view, which the subtitles state: rows of that hazard group (V17), links touching it (V18), and episodes whose main hazard it is (V19 and the KPIs).
 
 \subsection{V17: Seriated adjacency matrix}
 \begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Square matrix of coloured cells with dark diagonal and red blocks along it, blue cells away from it.}]{V17_5_How_Hazards_Compound}\caption{V17, Seriated adjacency matrix (screenshot from the Tableau dashboard).}\label{fig:v17}\end{figure}
-\textbf{What.} Network: 38 nodes (event types), all pairs. Link attribute: lift (quantitative, diverging around 1), binned into ordered classes.
+\textbf{What.} Network: 38 nodes (event types), all 1,444 ordered pairs. Link attribute: lift (quantitative, diverging around 1), binned into ordered classes, plus two support classes.
 
 \textbf{Why.} Explore the full co-occurrence structure, including pairs that avoid each other, and identify clusters of hazards.
 
-\textbf{How.} Adjacency matrix: rows and columns are event types in the same order, cells are area marks coloured by lift on a diverging red-blue scheme (red = more often together than chance, blue = less often, white = independent). The order is computed by seriation: average-linkage clustering of the rows of the log-lift matrix with optimal leaf ordering, so that groups which co-occur form red blocks along the diagonal. A matrix has no edge crossings and shows every pair, which a node-link diagram cannot do for a dense graph.
+\textbf{How.} Adjacency matrix: rows and columns are event types in the same order, cells are area marks coloured by lift on a diverging red-blue scheme (red = more often together than chance, blue = less often, white = independent). The order is computed by seriation: average-linkage clustering of the rows of the log-lift matrix with optimal leaf ordering, so that groups which co-occur form red blocks along the diagonal. A matrix has no edge crossings and shows every pair, which a node-link diagram cannot do for a dense graph. The data contains a complete scaffold row for every cell, so a blank never means missing: white means the two types never shared an episode in the selected period (582 of 1406 off-diagonal pairs over the decade), and lilac marks 1-4 shared episodes, too few to judge lift. The clustered order is computed once from 2016-2025 and stays fixed when the period changes.
 
-\textbf{Insight.} Clear blocks emerge: a convective block (thunderstorm wind, hail, lightning, tornado, funnel cloud), a flood block (flash flood, flood, heavy rain, debris flow), a winter block and a tropical block. The strongest pairs are hurricane with tropical storm (228x chance) and storm surge with tropical storm (177x). Blue cells are informative too: winter and convective types almost never share an episode.
+\textbf{Insight.} Clear blocks emerge: a convective block (thunderstorm wind, hail, lightning, tornado, funnel cloud), a flood block (flash flood, flood, heavy rain, debris flow), a winter block and a tropical block. The strongest pairs are hurricane with tropical storm (228x chance) and storm surge with tropical storm (176x). Blue cells are informative too: winter and convective types almost never share an episode.
 
 \subsection{V18: Force-directed episode network}
 \begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Network of coloured circles linked by grey lines, with winter, convective, flood and tropical clusters, two pairs at right and isolated dots at the bottom.}]{V18_5_How_Hazards_Compound}\caption{V18, Force-directed episode network (screenshot from the Tableau dashboard).}\label{fig:v18}\end{figure}
@@ -268,7 +278,7 @@ NOAA groups events into episodes, one storm system as logged by one forecast off
 
 \textbf{Why.} Explore topology: find clusters, bridges and isolated hazards.
 
-\textbf{How.} Node-link diagram with a spring layout computed in Python with a fixed seed (so it is reproducible); circle area encodes episodes, hue the hazard category, line width the shared episodes. The giant component fills the frame, two-node components sit to the right and the 9 types with no strong link are parked in a row along the bottom. Distance has no units; only grouping is meaningful.
+\textbf{How.} Node-link diagram with a spring layout computed in Python with a fixed seed (so it is reproducible); circle area encodes episodes, hue the hazard category, line width the shared episodes. The giant component fills the frame, two-node components sit to the right and the 9 types with no strong link are parked in a row along the bottom. Distance has no units; only grouping is meaningful. Network structure and strong-link thresholds are derived from 2016-2025; selected-period filters update the observed episode counts within this fixed network, so a drawn link can have fewer than 25 episodes in a short period (the tooltip gives both the period and the decade count). Only the 22 most frequent or best-connected types are labelled; the rest are named on hover.
 
 \textbf{Insight.} Modularity clustering finds 7 communities matching the matrix blocks. Flash flood has the most strong links (8) and acts as a bridge between the rain, convective and tropical groups, while high wind links the winter and coastal groups. Heat and extreme cold form closed pairs: they do not compound with other hazards in the record.
 
@@ -284,7 +294,7 @@ NOAA groups events into episodes, one storm system as logged by one forecast off
 
 \section{Discussion and Future Work}
 \subsection{Strengths and Limitations of the Techniques}
-\begin{table}[tb]\caption{Critical analysis of the idioms used.}\label{tab:critique}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.26\columnwidth}p{0.30\columnwidth}p{0.44\columnwidth}}\toprule
+\begin{table}[tb]\caption{Critical analysis of the idioms used.}\label{tab:critique}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.260\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.300\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.440\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Idiom (vis)} & \textbf{Strength} & \textbf{Limitation / mitigation} \\
 \midrule
 Tile grid (V1) & Equal area per state & Distorts geography; tooltips name the state \\
@@ -297,29 +307,45 @@ Bubble plot (V5) & Three variables & Area weak; log hides zeros (filtered, state
 Track map (V6) & True positions & Overplotting; region and year filters \\
 Box + strip (V8) & Shows spread and outliers & Unfamiliar to some users \\
 Butterfly (V9) & Mirrored comparison & Negative axis needs custom format \\
-Dumbbell (V11) & Shows change directly & Only two periods; years param \\
-Parallel coords (V12) & Six rates, 51 states at once & Axis order matters; log-scaled, labelled ends \\
+Dumbbell (V11) & Shows change directly & Two fixed windows; ignores year controls \\
+Parallel coords (V12) & Six rates, 51 states at once & Clutter, axis order; hover, extremes labelled \\
 Bivariate map (V13) & Two variables per county & 9 colours hard: default highlight mode \\
 Box + strip (V16) & Every declaration visible & Long right tail compresses boxes \\
 Scatter (V14) & Reveals the gap & Ties at integers; transparency \\
 Treemap (V15) & Containment and size & Area hard to compare; largest labelled \\
-Matrix (V17) & Every pair, no crossings & Needs an order; seriation computed \\
-Node-link (V18) & Topology and clusters & Distance meaningless; fixed seed, stated \\
+Matrix (V17) & Every pair, no crossings & 38 labels; seriated, full-height panel \\
+Node-link (V18) & Topology and clusters & Decade-fixed links; stated, selective labels \\
 Share-flow bars (V19) & Part-to-whole on 4 measures & Shares only; KPIs give totals \\
 \bottomrule\end{tabular}\end{table}
-\textbf{Strengths.} The tool rests on a transparent pipeline whose every step and count is logged, so each number in this report can be regenerated. Seven sources are combined, parameters act consistently across eleven data sources, and the design choices are traceable to perception research. \textbf{Weaknesses and limitations.} Damage values are estimates entered by NWS staff and 18\% of events carry none; 34\% of victims lack an age and 36\% lack a place of death; multi-county forecast zones are assigned to a single county; 13,007 zone records (2.1\%) could not be placed in a county and appear only in state-level views; the fatality file lists 9,881 people while the event file sums to 9,787 deaths, a 94-record inconsistency inside NOAA's own data; and 2025 damage (\$4.9B) is likely incomplete because NOAA continues to revise recent years. Declarations are counted at county-year level, so a declaration for one storm can coincide with damage from another.
+\begin{table}[tb]\caption{Each advanced idiom against the alternative we considered.}\label{tab:alternatives}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.270\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.230\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.500\columnwidth-2\tabcolsep\relax}}\toprule
+\textbf{Chosen idiom} & \textbf{Alternative} & \textbf{Why the choice, and what it costs} \\
+\midrule
+Radial heatmap (V7) & Rectangular heatmap & Keeps the hour cycle unbroken at midnight; a rectangle compares values more precisely \\
+Parallel sets (V10) & Separate stacked bars & Shows how four categorical attributes combine along each path; bars hide the links \\
+Parallel coordinates (V12) & Scatterplot matrix & Whole state profiles across six axes; pairwise correlation is easier to read in a SPLOM \\
+Seriated matrix (V17) & Unordered matrix & Clusters similar rows so blocks appear on the diagonal; an alphabetical order hides them \\
+Node-link network (V18) & Adjacency matrix only & Reveals hubs, bridges and components; the matrix (kept as V17) avoids edge crossings \\
+Treemap (V15) & Ranked bar chart & Shows the state > county hierarchy and size at once, at the cost of precise length comparison \\
+Tile grid (V1) & Choropleth & Equal weight per state for a per-capita rate; loses true shape and position \\
+Dumbbell (V11) & Line chart per hazard & Reads the change directly; loses the year-to-year path \\
+\bottomrule\end{tabular}\end{table}
+\textbf{Strengths.} The tool rests on a transparent pipeline whose every step and count is logged, so each number in this report can be regenerated. Seven sources are combined, the shared controls reach all eleven data sources with a documented scope for each view, and the design choices are traceable to perception research. \textbf{Weaknesses and limitations.} Damage values are estimates entered by NWS staff and 18\% of events carry none; 34\% of victims lack an age and 36\% lack a place of death; multi-county forecast zones are assigned to a single county; 13,007 zone records (2.1\%) could not be placed in a county and appear only in state-level views; the fatality file lists 9,881 people while the event file sums to 9,787 deaths, a 94-record inconsistency inside NOAA's own data; and 2025 damage (\$4.9B) is likely incomplete because NOAA continues to revise recent years. Declarations are counted at county-year level, so a declaration for one storm can coincide with damage from another, and a declaration is not the same as assistance received. Network links and the matrix order are fixed from the full decade; short periods show their own counts inside that structure.
+
+\textbf{Sensitivity of the county assignment.} Multi-county forecast zones are assigned to their most populous county. To test this rule we split each multi-county zone record across all its counties in proportion to population (21,490 records, 3.4\% of events but only 0.5\% of damage and 2.4\% of deaths). County damage per resident under the two rules has a Spearman correlation of 0.991; all 131 response-gap counties remain gap counties under the split rule, which adds 10 more; the high-damage map class changes from 1,057 to 1,070 counties; and the ten counties with the highest damage per resident are the same. The county-level conclusions are therefore robust to this choice.
 
 \subsection{Lessons Learned}
 \begin{itemize}[leftmargin=*,itemsep=1pt]\item The choice of denominator (per event, per resident, per million) changed the story more than the choice of chart type.\item ``Missing'' and ``zero'' have to be kept apart; treating blank damage as zero would understate mean damage per event.\item Applying the expressiveness and effectiveness principles caught real mistakes in early drafts, for example a line over a categorical key and a red-green palette that failed colour-blind simulation.\item A large, skewed dataset needs log scales, medians and per-capita rates; plain means and linear axes hid almost every pattern.\end{itemize}
 \subsection{Future Work}
-\begin{itemize}[leftmargin=*,itemsep=1pt]\item Split multi-county zones by population weight instead of assigning them to one county.\item Add the CDC Social Vulnerability Index to test whether the response gap falls on vulnerable communities.\item Link individual declarations to the storm that triggered them using incident dates rather than county-year matching.\item Publish the workbook to Tableau Public with a guided Story for non-expert audiences.\end{itemize}
+\begin{itemize}[leftmargin=*,itemsep=1pt]\item Make the population-weighted zone split the default once the zone membership of renumbered zones can be traced back in time.\item Add the CDC Social Vulnerability Index to test whether the response gap falls on vulnerable communities.\item Link individual declarations to the storm that triggered them using incident dates rather than county-year matching.\item Publish the workbook to Tableau Public with a guided Story for non-expert audiences.\end{itemize}
 \section{Individual Contribution}
-\begin{table}[tb]\caption{Breakdown of work. All members reviewed every dashboard, insight and section.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.28\columnwidth}p{0.34\columnwidth}p{0.38\columnwidth}}\toprule
+Each member owned one dashboard and shared the network and declaration pages; every view and statistic was checked by a second member.
+
+\begin{table}[tb]\caption{Breakdown of work. All members reviewed every dashboard, insight and section.}\label{tab:contrib}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.280\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.340\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.380\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Member} & \textbf{Visualizations designed and developed} & \textbf{Other work} \\
 \midrule
 Ahmed Ashraf & Dashboard 1 (V1-V4); V13 bivariate map, V14 quadrant scatter; V17 adjacency matrix & Data pipeline: acquisition, cleaning, joins, episode network \\
 Muhammad Abdullah & Dashboard 2 (V5-V8, incl. V7 radial clock); V15 treemap; V18 node-link network & EDA figures, Task 2 slides, demo script \\
-Zaid Abassi & Dashboard 3 (V9-V12, incl. V10 parallel sets, V12 parallel coordinates); V16 lag box plot; V19 Marimekko & VGTC report write-up, final slides \\
+Zaid Abassi & Dashboard 3 (V9-V12, incl. V10 parallel sets, V12 parallel coordinates); V16 days-to-declaration box plots; V19 share-flow bars & VGTC report write-up, final slides \\
 \bottomrule\end{tabular}\end{table}
 \section{Conclusion}
 We turned a decade of messy, multi-source severe-weather records into a five-page interactive Tableau tool with nineteen linked visualizations for expert analysts, designed with the What-Why-How framework and checked against perceptual guidelines. The tool shows that the hazards that happen most are not those that kill or cost most; that heat is the leading and growing cause of death; that night-time tornadoes, floods on roads and mobile homes concentrate fatalities; and that federal declarations cover most damage overall (87\%) but leave a measurable gap in the West and Midwest and in 131 hard-hit counties; and that hazards compound, with the few episodes that combine four or more event types holding 48.5\% of the damage. These findings give each stakeholder a concrete place to act.

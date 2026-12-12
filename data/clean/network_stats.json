@@ -82,6 +82,7 @@
   "Tsunami",
   "Volcanic Ashfall"
  ],
+ "episodes_with_retained_types": 90259,
  "matrix_order": [
   "Thunderstorm Wind",
   "Hail",
@@ -122,6 +123,9 @@
   "Heavy Snow",
   "Wildfire"
  ],
+ "matrix_cells": 1444,
+ "matrix_pairs_observed": 824,
+ "matrix_pairs_never": 582,
  "network": {
   "nodes": 38,
   "edges": 52,
@@ -194,6 +198,7 @@
     "Extreme Cold/Wind Chill"
    ]
   ],
+  "labelled_nodes": 22,
   "top_degree": [
    [
     "Flash Flood",
@@ -266,13 +271,13 @@
    "Hurricane (Typhoon)",
    "Tropical Storm",
    50,
-   228.5
+   228.3
   ],
   [
    "Storm Surge/Tide",
    "Tropical Storm",
    89,
-   176.6
+   176.4
   ],
   [
    "Cold/Wind Chill",
@@ -290,7 +295,7 @@
    "Debris Flow",
    "Heavy Rain",
    129,
-   6.4
+   6.3
   ],
   [
    "Blizzard",

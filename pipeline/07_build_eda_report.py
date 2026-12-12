@@ -119,7 +119,7 @@ table([["Table (grain)", "Rows", "Integrated sources", "Used for"],
        ["County-years", n(31426), "NOAA damage, Census, FEMA declarations [fema_dd]", "E1, R1, R3, G2"],
        ["Tornado tracks (one tornado)", n(E["n_tornadoes"]), "NOAA begin and end points", "E1, G3"],
        ["FEMA declarations", n(E["n_declarations"]), "OpenFEMA declaration summaries", "E1, R4"]],
-      "The integrated tables analysed in Assignment 2 (2016-2025, 50 states and DC).", [0.24, 0.1, 0.42, 0.24], label="tab:data")
+      "The integrated tables analysed in Assignment 2 (2016-2025, 50 states and DC).", [0.24, 0.13, 0.40, 0.23], label="tab:data")
 p(f"The pipeline log records the integration steps the EDA depends on: forecast-zone records ({n(ZR['zone_records'])}) were resolved to "
   f"counties, missing coordinates fell from {CS['missing_before_pct']}% to {CS['missing_after_pct']}% by back-filling zone centroids, damage "
   f"strings were parsed and inflated to 2025 dollars, and every event was given its ENSO phase. Three derived tables were added for the EDA "
@@ -152,8 +152,8 @@ def num(x):
 table([["Attribute", "N", "Mean", "SD", "Median", "Min", "Max"]] +
       [[att, f"{st['n']:,}", num(st["mean"]), num(st["sd"]), num(st["median"]), num(st["min"]), num(st["max"])]
        for att, st in sorted(SM.items(), key=lambda kv: list(SM).index(kv[0]))],
-      "Summary statistics of view E1 (all years, all regions), as computed by Tableau.", [0.34, 0.11, 0.11, 0.11, 0.11, 0.1, 0.12],
-      label="tab:summary")
+      "Summary statistics of view E1 (all years, all regions), as computed by Tableau.", [0.28, 0.12, 0.12, 0.12, 0.12, 0.12, 0.12],
+      label="tab:summary", wide=True)
 view("E2", "Histogram of damage (log scale)",
      "Damage spans eight orders of magnitude, so the histogram bins log10 dollars (quarter-decade bins); a linear histogram would put almost "
      "every event in one bar.",
@@ -281,7 +281,7 @@ table([["#", "Type", "Finding", "Evidence"],
         f"({HEAT['2016']} to {HEAT['2023']} deaths).", "T1, T3"],
        ["F5", "Pattern", "Each hazard has a sharp season and region: winter in January, tornadoes in May, cyclones in September; thunderstorms "
         "dominate the Midwest and South, wind and winter the West.", "T2, C3, G3"],
-       ["F6", "Relationship", f"Help does not simply follow harm: state damage per resident vs declarations r = {E['state_corr_dpr_decl']:.2f}; "
+       ["F6", "Relationship", f"Declarations do not simply follow harm: state damage per resident vs declarations r = {E['state_corr_dpr_decl']:.2f}; "
         f"county damage vs declared years r = {C['Damage']['Declared years']:.2f}.", "R1, R4"],
        ["F7", "Anomaly", f"Arizona ({E['state_dpm_top'][0][1]:.0f}) and Nevada ({E['state_dpm_top'][1][1]:.0f}) deaths per million are outliers; night "
         f"tornadoes are {pct(E['tornado_night_share'])} of tornadoes but {pct(E['tornado_night_death_share'])} of tornado deaths.", "G1, G3"]],
@@ -294,19 +294,19 @@ p("**F1, concentration.** Because damage is so skewed, totals are driven by a fe
   "(damage, deaths, injuries, events) and compares killers with costers. **F4, trends.** The rise in events and heat deaths mixes real change with "
   "better reporting, so trends are shown per year with the caveat stated. **F5, seasons and regions.** Strong seasonal and regional structure "
   "means that hazard, year and region must be shared filters across all pages. **F6, response.** The weak link between damage and declarations "
-  "motivates the project's question 'does help follow harm?' at county level. **F7, outliers.** Heat in the desert Southwest and night "
+  "motivates the project's question 'do federal declarations follow harm?' at county level (a declaration is a decision, not a payment). **F7, outliers.** Heat in the desert Southwest and night "
   "tornadoes in the Southeast are the clearest targets for warnings.")
 
 # ---------------------------------------------------------------- 4 Objectives
 h1("Analytical Objectives for the Dashboards")
 p("The findings lead to five analytical objectives, written as task abstractions {action, target} [munzner2014]; each is answered by the "
   "dashboards of the semester-project workbook.")
-table([["Objective", "Driven by", "Project dashboard"],
-       ["O1 Locate geographic hotspots of harm, normalised per resident", "F1, F7", "1 Where & When (V1-V4), V13"],
-       ["O2 Discover trends and seasonal and diurnal cycles of each hazard", "F4, F5", "1 Where & When, 2 Hazard Anatomy (V5-V8)"],
-       ["O3 Compare hazard types by human versus economic toll and identify the extremes", "F1, F3", "2 Hazard Anatomy (V5-V8)"],
-       ["O4 Summarize the distribution of victims by age, sex and place of death", "F2, F3", "3 The Human Toll (V9-V12)"],
-       ["O5 Identify the relationship between damage and federal declarations, and the outliers", "F6", "4 Does Help Follow Harm? (V13-V16)"]],
+table([["Objective", "Driven by", "Project views"],
+       ["O1 Locate geographic hotspots of severe-weather impact, per resident", "F1, F7", "V1"],
+       ["O2 Discover temporal, seasonal and diurnal patterns of each hazard", "F4, F5, F7", "V2, V3, V6, V7"],
+       ["O3 Compare hazard severity, compound-event relationships and their consequences", "F1, F3", "V4, V5, V8, V17-V19"],
+       ["O4 Summarize human vulnerability and multidimensional state mortality profiles", "F2, F3, F7", "V9-V12"],
+       ["O5 Identify geographic disparities in federal disaster declaration coverage", "F6", "V13-V16"]],
       "Analytical objectives derived from the EDA.", [0.55, 0.15, 0.30], label="tab:objectives")
 
 # ---------------------------------------------------------------- 5 Task distribution

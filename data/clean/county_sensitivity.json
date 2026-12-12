@@ -1,0 +1,19 @@
+{
+ "rule_primary": "multi-county zone record assigned to the zone's most populous county",
+ "rule_alternative": "record split across all counties of the zone in proportion to population",
+ "multi_county_zone_records": 30709,
+ "records_split": 21490,
+ "share_events_affected": 0.034,
+ "share_damage_affected": 0.005,
+ "share_deaths_affected": 0.024,
+ "counties": 3144,
+ "spearman_damage_per_resident": 0.991,
+ "spearman_deaths_per_resident": 0.976,
+ "gap_counties_primary": 131,
+ "gap_counties_alternative": 141,
+ "gap_counties_in_both": 131,
+ "high_damage_class_primary": 1057,
+ "high_damage_class_alternative": 1070,
+ "high_damage_class_in_both": 1055,
+ "top10_damage_per_resident_overlap": 10
+}

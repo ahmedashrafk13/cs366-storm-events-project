@@ -40,7 +40,7 @@ OUTNAME = sys.argv[2] if len(sys.argv) > 2 else "Assignment2_EDA_StormToll"
 TAB = CLEAN  # noqa: F821
 
 # no grey data marks in the EDA workbook
-HAZ_COLORS["Non-Convective Wind"] = "#6a3d9a"  # noqa: F821
+HAZ_COLORS["Non-Convective Wind"] = "#882255"  # noqa: F821
 EF_COLORS["EF-Unknown"] = "#c2a5cf"  # noqa: F821
 EVENTS_C, DEATHS_C, DAMAGE_C = "#2a6f97", "#b3262d", "#E69F00"
 ENSO_COLORS = {"El Nino": "#b2182b", "La Nina": "#2166ac", "Neutral": "#e9b949"}

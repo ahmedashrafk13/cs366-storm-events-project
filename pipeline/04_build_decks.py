@@ -182,26 +182,19 @@ class Deck:
 # ============================================================================ shared content
 cat = {c["Hazard Category"]: c for c in S["category"]}
 OBJECTIVES = [
-    ("O1  Locate", "geographic hotspots of harm, normalised per resident (derived), so small states are comparable with large ones.",
-     "State emergency managers; FEMA regional planners", "V1, V13"),
-    ("O2  Discover", "trends and seasonal/diurnal cycles of each hazard (annual trend, month and hour of onset).",
-     "NWS warning coordinators; emergency managers", "V2, V3, V7, V11"),
-    ("O3  Compare", "hazard types by human vs. economic toll and identify the extremes (outliers) that dominate each.",
-     "Insurers / reinsurers; mitigation planners", "V4, V5, V8"),
-    ("O4  Summarize", "the distribution of victims by age, sex and place of death to target warnings at the people most at risk.",
-     "Public-health and NWS outreach teams", "V9, V10, V12"),
-    ("O5  Identify", "the relationship between storm damage and FEMA declarations and the outliers where harm received no declaration.",
-     "FEMA regional planners; state legislators", "V14, V15, V16"),
+    ("O1  Locate", "geographic hotspots of severe-weather impact, normalised per resident so small states compare with large ones.",
+     "State emergency managers; FEMA regional planners", "V1"),
+    ("O2  Discover", "temporal, seasonal and diurnal patterns of each hazard (year, week, month and hour of onset).",
+     "NWS warning coordinators; emergency managers", "V2, V3, V6, V7"),
+    ("O3  Compare", "hazard severity and compound-event consequences: killers vs costers, EF scale, hazards that strike together.",
+     "Insurers / reinsurers; NWS forecasters", "V4, V5, V8, V17-V19"),
+    ("O4  Summarize", "human vulnerability (age, sex, place and pathway of death) and multidimensional state mortality profiles.",
+     "Public-health and NWS outreach teams", "V9-V12"),
+    ("O5  Identify", "geographic disparities in federal disaster-declaration coverage relative to damage.",
+     "FEMA regional planners; state legislators", "V13-V16"),
 ]
-# final (Task 3) version: expert idioms and a sixth, network objective added after instructor feedback
-OBJECTIVES_FINAL = [
-    ("O1  Locate", "geographic hotspots of harm, normalised per resident, so small states are comparable with large ones.", "V1, V13"),
-    ("O2  Discover", "trends and seasonal/diurnal cycles of each hazard (cyclic keys: month, hour).", "V2, V3, V7, V11"),
-    ("O3  Compare", "hazards and states on several outcomes at once, and identify the extremes.", "V4, V5, V8, V12"),
-    ("O4  Summarize", "the pathways by which people die: hazard, direct/indirect, place, age, sex.", "V9, V10"),
-    ("O5  Identify", "where damage received no federal declaration, and how long declarations take.", "V14, V15, V16"),
-    ("O6  Explore", "the network of hazards that strike together in one storm episode, and what compounding costs.", "V17, V18, V19"),
-]
+# the same five objectives in the final deck (O3 now includes the compound-episode network)
+OBJECTIVES_FINAL = [(o, t, v) for o, t, _, v in OBJECTIVES]
 DATASETS = [
     ["Dataset", "Provider", "Grain", "Rows used", "Role"],
     ["Storm Events: details (main)", "NOAA NCEI", "1 row / event", f"{n(S['raw_rows'])} raw", "Main table: what, where, when, impact"],
@@ -406,15 +399,17 @@ d._text(s, x, Inches(1.5) + h1 + Inches(0.15), rw, Inches(5.4) - h1 - Inches(0.1
     obs("Concentrated damage.", f"Top 1% of counties = {pct(E2S['county_damage_share_top1pct'])} of damage (G2)."),
 ], size=12)
 
-s = d.new("Summary: seven findings from the EDA", "EDA - summary")
-d.table(s, FINDINGS, Inches(0.6), Inches(1.5), Inches(12.1), [Inches(0.5), Inches(1.4), Inches(8.2), Inches(2.0)], size=11.5,
-        row_h=Inches(0.62))
+s = d.new("Summary: eight findings from the EDA", "EDA - summary")
+F8 = ["F8", "Pattern", f"Hazards compound: {pct(NS['compound_share'])} of {n(NS['episodes'])} storm episodes mix 2+ event types, and the "
+      f"{pct(CX['4']['episodes_share'])} with 4+ types carry {pct(CX['4']['damage_share'], 1)} of damage.", "Episode table (Python)"]
+d.table(s, FINDINGS + [F8], Inches(0.6), Inches(1.45), Inches(12.1), [Inches(0.5), Inches(1.4), Inches(8.2), Inches(2.0)], size=11,
+        row_h=Inches(0.58))
 
 s = d.new("Task abstraction (Why): five {action, target} objectives", "Why")
 VIEWS = {o[0][:2]: o[2] for o in OBJECTIVES_FINAL}
 rows = [["Objective", "Action -> target", "Stakeholder", "From findings", "Views"]]
 for o, t, st, v in OBJECTIVES:
-    rows.append([o, t, st, DRIVEN.get(o[:2], ""), VIEWS.get(o[:2], v)])
+    rows.append([o, t, st, DRIVEN.get(o[:2], "") + (", F8" if o.startswith("O3") else ""), VIEWS.get(o[:2], v)])
 d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(1.4), Inches(5.3), Inches(2.6), Inches(1.3), Inches(1.5)], size=12,
         row_h=Inches(0.75))
 
@@ -423,13 +418,13 @@ plan = [["Dashboard (owner)", "Visualizations (idiom)"],
         [f"1 Where & When ({OWN['1']})", "V1 tile-grid map | V2 decade calendar heatmap | V3 seasonal small multiples | V4 Cleveland dot plot"],
         [f"2 Hazard Anatomy ({OWN['2']})", "V5 log-log killers vs costers | V6 day/night tornado tracks | V7 radial 24-hour heatmap | V8 EF box plots"],
         [f"3 The Human Toll ({OWN['3']})", "V9 age-sex pyramid | V10 parallel sets of deaths | V11 dumbbell change | V12 parallel coordinates"],
-        ["4 Does Help Follow Harm? (shared)", "V13 bivariate county map | V14 quadrant scatter | V15 treemap of undeclared damage | V16 lag box plots"],
+        ["4 Do Declarations Follow Harm? (shared)", "V13 bivariate county map | V14 quadrant scatter | V15 treemap of undeclared damage | V16 days-to-declaration box plots"],
         ["5 How Hazards Compound (shared)", "V17 seriated lift matrix | V18 force-directed hazard network | V19 share-flow bars"]]
 d.table(s, plan, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(3.6), Inches(8.5)], size=13, row_h=Inches(0.58))
 d._text(s, Inches(0.6), Inches(5.3), Inches(12.1), Inches(1.6), [
-    [("Interaction: ", {"bold": True, "size": 14}), ("shared parameters (years, hazard, region, ENSO phase, metric, map view) act on every data "
-      "source; click-to-filter and hover-highlight actions; drill-down Region > State > County and Category > Event type; rich tooltips; URL "
-      "action to the official NOAA event record.", {"size": 14})],
+    [("Interaction: ", {"bold": True, "size": 14}), ("shared parameters (years, hazard, region, ENSO phase, metric, map view) keep their value "
+      "across pages, with each view's filter scope stated in its subtitle; click-to-filter and hover-highlight actions; drill-down Region > State > "
+      "County and Category > Event type; rich tooltips; URL action to the official NOAA event record.", {"size": 14})],
     [("Tool: ", {"bold": True, "size": 14}), ("Tableau Desktop 2026.2, packaged workbook with the cleaned extracts.", {"size": 14})]], size=14)
 
 d.save(OUT / "Task2_Dataset_EDA_StormToll.pptx")
@@ -446,7 +441,7 @@ f.stat(s, Inches(3.67), Inches(1.7), Inches(2.9), n(S["deaths"]), "deaths", ACCE
 f.stat(s, Inches(6.74), Inches(1.7), Inches(2.9), f"${S['damage_total_B']}B", "damage in 2025 dollars", ACCENT)
 f.stat(s, Inches(9.81), Inches(1.7), Inches(2.9), n(S["billion_events"]), "single events of $1B or more")
 f.bullets(s, [
-    ("Question.", "Where, when and to whom does severe weather do the most harm, and does federal disaster help reach the places hurt most?"),
+    ("Question.", "Where, when and to whom does severe weather do the most harm, how do hazards compound, and do federal declarations reach the places hurt most?"),
     ("Stakeholders.", "State emergency managers, FEMA regional planners, NWS warning coordinators, public-health teams, insurers."),
     ("Deliverable.", "Five linked Tableau dashboards, 19 expert-level views (radial, parallel sets and coordinates, treemap, matrix, network)."),
 ], y=Inches(3.3), size=17)
@@ -462,11 +457,11 @@ f.bullets(s, [
 ], x=Inches(8.8), y=Inches(1.6), w=Inches(3.9), size=13)
 f.note(s, "Speaker 1 (1:15-2:00).")
 
-s = f.new("Six objectives (task abstraction)", "Why")
+s = f.new("Five objectives (task abstraction)", "Why")
 rows = [["Objective", "Action -> target", "Vis"]] + [[o, t, v] for o, t, v in OBJECTIVES_FINAL]
 f.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(1.6), Inches(8.6), Inches(1.9)], size=13, row_h=Inches(0.66))
 f._text(s, Inches(0.6), Inches(6.45), Inches(12.1), Inches(0.5),
-        "O6 was added after feedback asked for an expert audience: it needs a derived dataset type (a network of event types).", size=12, color=MUTED)
+        "Compound episodes are part of O3: the network of event types (a derived dataset) is one more way to compare hazard severity.", size=12, color=MUTED)
 
 s = f.new("Idiom follows data type: what the lectures prescribe, where we use it", "How  |  course alignment")
 align = [["Data / task (lecture)", "Idiom chosen", "View"],
@@ -486,7 +481,7 @@ f._text(s, Inches(0.6), Inches(6.4), Inches(12.1), Inches(0.6),
 PAGES = [
     ("1_Where_When", "Dashboard 1: Where and when does severe weather hit hardest?", OWN["1"], [
         f"Per resident, Louisiana loses ${n(int(S['top_states_damage_pc']['Louisiana']))}, more than 3x Texas (${n(int(S['top_states_damage_pc']['Texas']))}).",
-        f"One week (21 Aug 2017, Harvey) = ${X['top_weeks_damage']['2017-08-21']}B; the 10 worst of {X['weeks']} weeks hold {pct(X['share_damage_top10_weeks'])} of all damage.",
+        f"One calendar week (Harvey, {V['calendar']['harvey_week_span']}) = ${V['calendar']['harvey_week_B']}B; the 10 worst of {V['calendar']['weeks']} weeks hold {pct(V['calendar']['top10_damage_share'])} of all damage.",
         f"Heat: {pct(cat['Heat & Drought']['events_share'])} of events, {pct(cat['Heat & Drought']['deaths_share'])} of deaths; tropical cyclones: {pct(cat['Tropical Cyclone']['events_share'], 1)} of events, {pct(cat['Tropical Cyclone']['damage_share'])} of damage."]),
     ("2_Hazard_Anatomy", "Dashboard 2: What kind of storm hurts us, and how?", OWN["2"], [
         f"Radial clock: thunderstorms and tornadoes peak at 16:00-17:00 (R = {NS['diel']['Thunderstorm & Hail']['concentration_R']}); heat's 00:00 spike is a logging artefact.",
@@ -498,7 +493,7 @@ PAGES = [
         f"{pct(S['flood_deaths_in_vehicle_share'])} of flood victims died in a vehicle; {pct(S['tornado_deaths_mobile_home_share'])} of tornado victims in a mobile home.",
         f"Parallel coordinates: exposure and lethality are inversely related across states (rho = {V['pcoords']['exposure_vs_lethality']}).",
         f"Heat deaths doubled: {X['deaths_per_year_change']['Heat & Drought']['early']:.0f} a year (2016-20) to {X['deaths_per_year_change']['Heat & Drought']['late']:.0f} (2021-25); tornado deaths +{pct(X['deaths_per_year_change']['Tornado']['late'] / X['deaths_per_year_change']['Tornado']['early'] - 1)}."]),
-    ("4_Does_Help_Follow_Harm", "Dashboard 4: Does federal help follow the damage?", "shared (see Who did what)", [
+    ("4_Do_Declarations_Follow_Harm", "Dashboard 4: Do federal declarations follow the damage?", "shared (see Who did what)", [
         f"{pct(S['covered_damage_share'])} of damage falls in declared county-years, but only {pct(S['covered_share_by_region']['West'])} in the West vs {pct(S['covered_share_by_region']['South'])} in the South.",
         f"{S['gap_counties']} counties lost >= $100 per resident with no weather declaration (e.g. Summit CO, Grand UT).",
         f"Treemap: ${V['treemap']['undeclared_total_B']}B fell in undeclared county-years; 10 counties hold {pct(V['treemap']['top10_share_of_undeclared'])} of it.",
@@ -535,7 +530,7 @@ f.bullets(s, [
     ("Warnings must reach people at night and on the road.", f"{pct(S['tornado_night_death_share'])} of tornado deaths at night; "
                                                             f"{pct(S['flood_deaths_in_vehicle_share'])} of flood deaths in vehicles."),
     ("Mobile homes need shelters.", f"{pct(S['tornado_deaths_mobile_home_share'])} of tornado victims died in a mobile or trailer home."),
-    ("Federal help is uneven and slow.", f"{S['gap_counties']} high-damage counties got no declaration; major declarations take a median {X['lag_median_by_type']['Major disaster']:.0f} days."),
+    ("Declarations are uneven and slow.", f"{S['gap_counties']} high-damage counties had no weather declaration (no declaration is not no aid); major declarations take a median {X['lag_median_by_type']['Major disaster']:.0f} days."),
     ("Insurers should think in tails.", f"{S['billion_events']} events carry {pct(S['share_damage_billion_events'])} of all damage."),
     ("Forecast the combination, not the hazard.", f"Episodes with 4+ event types are {pct(CX['4']['episodes_share'])} of episodes but {pct(CX['4']['damage_share'], 1)} of damage."),
 ], size=16)
@@ -544,13 +539,13 @@ s = f.new("Reflection", "Strengths, limitations, lessons")
 f._text(s, Inches(0.6), Inches(1.6), Inches(5.9), Inches(5.3), [
     [("Strengths", {"bold": True, "size": 16, "color": ACCENT})],
     [("– Seven sources joined in a documented, re-runnable pipeline.", {"size": 13})],
-    [("– Parameters work across all eleven data sources.", {"size": 13})],
+    [("– Shared controls reach all eleven sources; each view states its scope.", {"size": 13})],
     [("– Network, radial and parallel-set geometry built in Python, filterable in Tableau.", {"size": 13})],
     [("– Every insight comes from a computed statistic.", {"size": 13})],
     [("Limitations", {"bold": True, "size": 16, "color": ACCENT})],
     [(f"– Damage is estimated by NWS staff; {pct(S['share_damage_not_estimated'])} of events have none.", {"size": 13})],
     [(f"– {pct(S['fatality_age_missing_share'])} of victims lack an age; 36% lack a place of death.", {"size": 13})],
-    [("– Multi-county zones assigned to one county; 2025 still being revised.", {"size": 13})]], size=13)
+    [("– Zones assigned to one county (a population split changes almost nothing: rho 0.99); 2025 still being revised.", {"size": 13})]], size=13)
 f._text(s, Inches(6.8), Inches(1.6), Inches(5.9), Inches(5.3), [
     [("Lessons learned", {"bold": True, "size": 16, "color": ACCENT})],
     [("– Choosing the denominator (per resident, per event) changes the story more than the chart type.", {"size": 13})],
@@ -558,7 +553,7 @@ f._text(s, Inches(6.8), Inches(1.6), Inches(5.9), Inches(5.3), [
     [("– Expressiveness rules caught real mistakes (e.g. line charts on categories).", {"size": 13})],
     [("– Matrix and node-link answer different network questions; we needed both.", {"size": 13})],
     [("Future work", {"bold": True, "size": 16, "color": ACCENT})],
-    [("– Split multi-county zones by population weight.", {"size": 13})],
+    [("– Track renumbered forecast zones back in time.", {"size": 13})],
     [("– Add social-vulnerability index (CDC SVI) to the response-gap view.", {"size": 13})],
     [("– Publish to Tableau Public with a guided Story.", {"size": 13})]], size=13)
 

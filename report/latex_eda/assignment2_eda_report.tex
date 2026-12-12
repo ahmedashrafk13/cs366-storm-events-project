@@ -1,5 +1,4 @@
 \documentclass[journal]{vgtc}
-\let\ifpdf\relax
 \onlineid{0}
 \vgtccategory{Exploratory Data Analysis}
 \title{Storm Toll, Assignment 2: Exploratory Data Analysis of a Decade of U.S. Severe Weather, 2016--2025}
@@ -17,6 +16,7 @@
 }
 \graphicspath{{figures/}}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{mathptmx}
 \usepackage{enumitem}
 \begin{document}
@@ -27,7 +27,7 @@ Assignment 2 asks for an exploratory data analysis of the integrated dataset of 
 \subsection{The Integrated Dataset}
 All views use the processed tables of the semester project, produced by the project's Python pipeline; no new data were collected. Table 1 lists the tables Tableau reads and the sources joined into each.
 
-\begin{table}[tb]\caption{The integrated tables analysed in Assignment 2 (2016-2025, 50 states and DC).}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.24\columnwidth}p{0.10\columnwidth}p{0.42\columnwidth}p{0.24\columnwidth}}\toprule
+\begin{table}[tb]\caption{The integrated tables analysed in Assignment 2 (2016-2025, 50 states and DC).}\label{tab:data}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.240\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.130\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.400\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.230\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Table (grain)} & \textbf{Rows} & \textbf{Integrated sources} & \textbf{Used for} \\
 \midrule
 Storm events (one event) & 623,975 & NOAA Storm Events ~\cite{noaa_se}, NWS zones ~\cite{nws1605}, Census ~\cite{census_pop}, ONI ~\cite{cpc_oni}, CPI ~\cite{fred_cpi} & E1, E2, E4, R2, C1, C3, C4, T1, T2 \\
@@ -43,7 +43,7 @@ The pipeline log records the integration steps the EDA depends on: forecast-zone
 \begin{figure*}[tbp]\centering\includegraphics[width=\linewidth, alt={Tableau text table of summary statistics for eleven attributes grouped by event, fatality, county-year and declaration level.}]{E1_1_Distributions}\caption{E1, Summary statistics (Tableau view, Assignment 2 workbook).}\label{fig:e1}\end{figure*}
 \textbf{E1: Summary statistics.} \textbf{Chart choice.} A text table is the expressive choice for exact values ~\cite{tufte2001}: Tableau computes N, mean, SD, min, quartiles, median and max of eleven attributes at four levels (event, fatality, county-year, declaration) from one long table, so the numbers follow the controls. \textbf{Observation.} Almost every attribute is right-skewed. A damaging event has median \$6.2k but mean \$2,204k and maximum \$21.8B; event duration has median 0.27 h but mean 44 h. Hail size has Q1 = median = 1.00 in, an early sign of heaping. A FEMA declaration takes a median 50 days; its minimum of -2 marks declarations issued before the incident began (pre-landfall emergencies).
 
-\begin{table}[tb]\caption{Summary statistics of view E1 (all years, all regions), as computed by Tableau.}\label{tab:summary}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.34\columnwidth}p{0.11\columnwidth}p{0.11\columnwidth}p{0.11\columnwidth}p{0.11\columnwidth}p{0.10\columnwidth}p{0.12\columnwidth}}\toprule
+\begin{table*}[tb]\caption{Summary statistics of view E1 (all years, all regions), as computed by Tableau.}\label{tab:summary}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.280\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.120\linewidth-2\tabcolsep\relax}}\toprule
 \textbf{Attribute} & \textbf{N} & \textbf{Mean} & \textbf{SD} & \textbf{Median} & \textbf{Min} & \textbf{Max} \\
 \midrule
 Age at death & 6,497 & 49.22 & 22.76 & 52.00 & 0.00 & 100.0 \\
@@ -57,7 +57,7 @@ Hail size (in) & 87,698 & 1.26 & 0.53 & 1.00 & 0.13 & 7.02 \\
 Tornado path length (mi) & 15,225 & 3.33 & 4.24 & 1.81 & 0.01 & 49.96 \\
 Tornado path width (yd) & 15,225 & 204.4 & 303.3 & 100.0 & 1.00 & 3,960 \\
 Wind speed (kt) & 231,087 & 53.27 & 7.67 & 52.00 & 1.00 & 173.0 \\
-\bottomrule\end{tabular}\end{table}
+\bottomrule\end{tabular}\end{table*}
 \begin{figure}[tbp]\centering\includegraphics[width=\columnwidth, alt={Histogram of log10 damage peaking near 3 and with a long tail to 10.}]{E2_1_Distributions}\caption{E2, Histogram of damage (log scale) (Tableau view, Assignment 2 workbook).}\label{fig:e2}\end{figure}
 \textbf{E2: Histogram of damage (log scale).} \textbf{Chart choice.} Damage spans eight orders of magnitude, so the histogram bins log10 dollars (quarter-decade bins); a linear histogram would put almost every event in one bar. \textbf{Observation.} Only 21\% of events report any damage. Among those the distribution is still right-skewed on the log scale, with a mode near \$1,000-2,000 (rounded estimates) and a long tail: the top 1\% of damaging events hold 95\% of all damage.
 
@@ -116,7 +116,7 @@ Wind speed (kt) & 231,087 & 53.27 & 7.67 & 52.00 & 1.00 & 173.0 \\
 \section{Key Findings}
 The seven findings combine at least two views each; the type follows the assignment's wording.
 
-\begin{table*}[tb]\caption{Seven findings from the Tableau EDA.}\label{tab:findings}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.06\linewidth}p{0.15\linewidth}p{0.57\linewidth}p{0.22\linewidth}}\toprule
+\begin{table*}[tb]\caption{Seven findings from the Tableau EDA.}\label{tab:findings}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.060\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.150\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.570\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.220\linewidth-2\tabcolsep\relax}}\toprule
 \textbf{\#} & \textbf{Type} & \textbf{Finding} & \textbf{Evidence} \\
 \midrule
 F1 & Pattern & Harm is extremely concentrated: 21\% of events cause damage, the top 1\% of those carry 95\% of it, and the top 1\% of counties 57\%. & E1, E2, G2 \\
@@ -124,26 +124,26 @@ F2 & Anomaly & Magnitudes are heaped at reference values: 41\% of hail reports a
 F3 & Relationship & Frequency, deaths and cost are different rankings: thunderstorms 46\% of events, heat 41\% of deaths, tropical cyclones 37\% of damage. & C1, C2 \\
 F4 & Trend & Events rose 25\% and deaths peaked in 2023 (1,438), driven by heat (143 to 879 deaths). & T1, T3 \\
 F5 & Pattern & Each hazard has a sharp season and region: winter in January, tornadoes in May, cyclones in September; thunderstorms dominate the Midwest and South, wind and winter the West. & T2, C3, G3 \\
-F6 & Relationship & Help does not simply follow harm: state damage per resident vs declarations r = 0.33; county damage vs declared years r = 0.22. & R1, R4 \\
+F6 & Relationship & Declarations do not simply follow harm: state damage per resident vs declarations r = 0.33; county damage vs declared years r = 0.22. & R1, R4 \\
 F7 & Anomaly & Arizona (388) and Nevada (243) deaths per million are outliers; night tornadoes are 26\% of tornadoes but 56\% of tornado deaths. & G1, G3 \\
 \bottomrule\end{tabular}\end{table*}
 \subsection{Interpretation}
-\textbf{F1, concentration.} Because damage is so skewed, totals are driven by a few disasters (the largest single records are the 2018 California wildfire, \$21.8 billion, and the 2017 Texas flash floods of Hurricane Harvey), so the dashboards must use log scales or tiers and per-resident rates, never plain linear colour. \textbf{F2, data quality.} Magnitudes are estimated against familiar objects and thresholds, so they are ordinal in practice; views should bin them by category, and every age-based view must report how many records are missing. \textbf{F3, rankings.} No single measure describes a hazard; the project therefore lets the user switch the impact metric (damage, deaths, injuries, events) and compares killers with costers. \textbf{F4, trends.} The rise in events and heat deaths mixes real change with better reporting, so trends are shown per year with the caveat stated. \textbf{F5, seasons and regions.} Strong seasonal and regional structure means that hazard, year and region must be shared filters across all pages. \textbf{F6, response.} The weak link between damage and declarations motivates the project's question 'does help follow harm?' at county level. \textbf{F7, outliers.} Heat in the desert Southwest and night tornadoes in the Southeast are the clearest targets for warnings.
+\textbf{F1, concentration.} Because damage is so skewed, totals are driven by a few disasters (the largest single records are the 2018 California wildfire, \$21.8 billion, and the 2017 Texas flash floods of Hurricane Harvey), so the dashboards must use log scales or tiers and per-resident rates, never plain linear colour. \textbf{F2, data quality.} Magnitudes are estimated against familiar objects and thresholds, so they are ordinal in practice; views should bin them by category, and every age-based view must report how many records are missing. \textbf{F3, rankings.} No single measure describes a hazard; the project therefore lets the user switch the impact metric (damage, deaths, injuries, events) and compares killers with costers. \textbf{F4, trends.} The rise in events and heat deaths mixes real change with better reporting, so trends are shown per year with the caveat stated. \textbf{F5, seasons and regions.} Strong seasonal and regional structure means that hazard, year and region must be shared filters across all pages. \textbf{F6, response.} The weak link between damage and declarations motivates the project's question 'do federal declarations follow harm?' at county level (a declaration is a decision, not a payment). \textbf{F7, outliers.} Heat in the desert Southwest and night tornadoes in the Southeast are the clearest targets for warnings.
 
 \section{Analytical Objectives for the Dashboards}
 The findings lead to five analytical objectives, written as task abstractions \{action, target\} ~\cite{munzner2014}; each is answered by the dashboards of the semester-project workbook.
 
-\begin{table}[tb]\caption{Analytical objectives derived from the EDA.}\label{tab:objectives}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.55\columnwidth}p{0.15\columnwidth}p{0.30\columnwidth}}\toprule
-\textbf{Objective} & \textbf{Driven by} & \textbf{Project dashboard} \\
+\begin{table}[tb]\caption{Analytical objectives derived from the EDA.}\label{tab:objectives}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.550\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.150\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.300\columnwidth-2\tabcolsep\relax}}\toprule
+\textbf{Objective} & \textbf{Driven by} & \textbf{Project views} \\
 \midrule
-O1 Locate geographic hotspots of harm, normalised per resident & F1, F7 & 1 Where \& When (V1-V4), V13 \\
-O2 Discover trends and seasonal and diurnal cycles of each hazard & F4, F5 & 1 Where \& When, 2 Hazard Anatomy (V5-V8) \\
-O3 Compare hazard types by human versus economic toll and identify the extremes & F1, F3 & 2 Hazard Anatomy (V5-V8) \\
-O4 Summarize the distribution of victims by age, sex and place of death & F2, F3 & 3 The Human Toll (V9-V12) \\
-O5 Identify the relationship between damage and federal declarations, and the outliers & F6 & 4 Does Help Follow Harm? (V13-V16) \\
+O1 Locate geographic hotspots of severe-weather impact, per resident & F1, F7 & V1 \\
+O2 Discover temporal, seasonal and diurnal patterns of each hazard & F4, F5, F7 & V2, V3, V6, V7 \\
+O3 Compare hazard severity, compound-event relationships and their consequences & F1, F3 & V4, V5, V8, V17-V19 \\
+O4 Summarize human vulnerability and multidimensional state mortality profiles & F2, F3, F7 & V9-V12 \\
+O5 Identify geographic disparities in federal disaster declaration coverage & F6 & V13-V16 \\
 \bottomrule\end{tabular}\end{table}
 \section{Task Distribution}
-\begin{table}[tb]\caption{Who did what. Each member built six of the eighteen views and wrote their chart-choice and observation text.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{p{0.20\columnwidth}p{0.35\columnwidth}p{0.45\columnwidth}}\toprule
+\begin{table}[tb]\caption{Who did what. Each member built six of the eighteen views and wrote their chart-choice and observation text.}\label{tab:tasks}\scriptsize\centering\setlength{\tabcolsep}{3pt}\begin{tabular}{>{\raggedright\arraybackslash}p{\dimexpr0.200\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.350\columnwidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr0.450\columnwidth-2\tabcolsep\relax}}\toprule
 \textbf{Member} & \textbf{EDA views built in Tableau} & \textbf{Other work} \\
 \midrule
 Ahmed Ashraf & Distributions E1-E4; Geography G1, G2 & Derived EDA tables (long table, county and state decade totals, correlation pairs), findings F1 and F2 \\
