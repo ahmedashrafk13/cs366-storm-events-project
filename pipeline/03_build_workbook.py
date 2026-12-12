@@ -10,7 +10,7 @@ Structure
   D4  Does Help Follow Harm?      - Member 4   (V13-V16)
 
 Global parameters (shared by every dashboard, every data source):
-  Start Year, End Year, Hazard Category, Region, ENSO Phase, Impact Metric, Top N
+  Start Year, End Year, Hazard Category, Region, ENSO Phase, Impact Metric, Map view
 """
 import json
 import sys
@@ -60,7 +60,6 @@ P = {
     "Parameter 5": Param("Parameter 5", "ENSO phase", "string", "All", members=["All", "El Nino", "La Nina", "Neutral"]),
     "Parameter 6": Param("Parameter 6", "Metric", "string", "Damage ($M)",
                          members=["Damage ($M)", "Deaths", "Injuries", "Events"]),
-    "Parameter 7": Param("Parameter 7", "Top N", "integer", 10, rng=(5, 25, 1)),
     "Parameter 8": Param("Parameter 8", "Map view", "string", "Highlight the response gap",
                          members=["Highlight the response gap", "All 9 classes"]),
 }
@@ -272,6 +271,9 @@ cy.add(
         formula="IF SUM([Federal Declarations]) = 0 THEN [Damage per Resident] END"),
     Col("Damage ($M)", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", formula="SUM([Total Damage]) / 1000000"),
     Col("Damage ($B)", "real", "measure", "quantitative", in_csv=False, fmt='n"$"#,##0.0"B"', formula="SUM([Total Damage]) / 1000000000"),
+    Col("Uncovered Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        caption="Share of damage in years with no federal declaration",
+        formula="SUM(IF [Federal Declarations] = 0 THEN [Total Damage] ELSE 0 END) / SUM([Total Damage])"),
     Col("County Annual DPR", "real", "measure", "quantitative", in_csv=False, fmt='c"$"#,##0.00', caption="Damage per resident per year",
         formula="{FIXED [County FIPS]: SUM([Total Damage]) / AVG([Population]) / COUNTD([Year])}"),
     Col("County Declared Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Share of years with a declaration",
@@ -319,6 +321,175 @@ M_ = lambda c, d="none", t="nk": F(fm.name, c, d, t)  # noqa
 fm.add(Col("Global Filter", "boolean", in_csv=False,
            formula=f'[Year] >= {PS} AND [Year] <= {PE} AND ({PR} = "All" OR [Region] = {PR})'))
 fm.palettes = [(M_("Declaration Type").inst, {"Emergency": "#E69F00", "Major disaster": "#2a6f97"})]
+
+# ---------------------------------------------------------------------------
+# Expert-view data sources (pipeline/01c_expert_tables.py), added 12 Dec 2026
+# ---------------------------------------------------------------------------
+REGION_COLORS = {"Northeast": "#332288", "Midwest": "#44AA99", "South": "#CC6677", "West": "#AA4499"}
+DIEL = ["under 0.33x", "0.33-0.5x", "0.5-0.8x", "0.8-1.25x (even)", "1.25-2x", "2-3x", "over 3x"]
+DIEL_COLORS = dict(zip(DIEL, ["#2166ac", "#67a9cf", "#bcd9ea", "#e8e8e8", "#f6c3a6", "#e3795a", "#b2182b"]))
+LIFT = ["4x or more", "2-4x", "1.25-2x", "0.8-1.25x (independent)", "0.5-0.8x", "under 0.5x", "Fewer than 5 episodes",
+        "Same type (diagonal)"]
+LIFT_COLORS = dict(zip(LIFT, ["#b2182b", "#e3795a", "#f6c3a6", "#e8e8e8", "#92c5de", "#2166ac", "#fbfbfb", "#1f2a37"]))
+CPLX_COLORS = {"1 type": "#c6dbef", "2 types": "#6baed6", "3 types": "#2171b5", "4+ types": "#08306b"}
+GF_STD = (f"[Year] >= {PS} AND [Year] <= {PE} AND ({PR} = \"All\" OR [Region] = {PR}) "
+          f"AND ({PN} = \"All\" OR [ENSO Phase] = {PN})")
+
+# V7 radial clock
+ck = DataSource("federated.clock", "Hour-of-day clock (NOAA events, hazard x local hour, polygons)", "hour_clock.csv",
+                read_cols("hour_clock.csv", str_cols=["Hazard Category", "Label", "Label ID", "Hour Label", "Kind"]))
+dimify(ck, ["Hour (local)", "Year", "Ring", "Vertex"])
+K = lambda c, d="none", t="nk": F(ck.name, c, d, t)  # noqa
+ck.add(
+    Col("Global Filter", "boolean", in_csv=False,
+        formula=f'[Kind] <> "cell" OR ({GF_STD} AND ({PH} = "All" OR [Hazard Category] = {PH}))'),
+    Col("Hazard Total", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0",
+        formula="{FIXED [Hazard Category], [Vertex]: SUM([Events])}"),
+    Col("Hour Share", "real", "measure", "quantitative", in_csv=False, fmt="p0.0%", caption="Share of the hazard's events",
+        formula="SUM([Events]) / MIN([Hazard Total])"),
+    Col("Diel Index", "real", "measure", "quantitative", in_csv=False, fmt="n0.00", caption="Times an even (1/24) share",
+        formula="SUM([Events]) / MIN([Hazard Total]) * 24"),
+    Col("Diel Class", "string", "measure", "nominal", in_csv=False, caption="Hour vs. an even clock",
+        formula=(f'IF [Diel Index] < 0.33 THEN "{DIEL[0]}" ELSEIF [Diel Index] < 0.5 THEN "{DIEL[1]}" '
+                 f'ELSEIF [Diel Index] < 0.8 THEN "{DIEL[2]}" ELSEIF [Diel Index] <= 1.25 THEN "{DIEL[3]}" '
+                 f'ELSEIF [Diel Index] <= 2 THEN "{DIEL[4]}" ELSEIF [Diel Index] <= 3 THEN "{DIEL[5]}" ELSE "{DIEL[6]}" END')),
+    Col("Y Cell", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "cell" THEN [Y] ELSE 99 END'),
+    Col("Y Label", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] <> "cell" THEN [Y] ELSE 99 END'),
+)
+ck.palettes = [(K("Diel Class", "usr", "nk").inst, DIEL_COLORS)]
+
+# V12 parallel coordinates
+sp = DataSource("federated.profiles", "State impact profiles (6 per-capita axes, long format)", "state_profiles.csv",
+                read_cols("state_profiles.csv"))
+dimify(sp, ["Year", "Axis"])
+S_ = lambda c, d="none", t="nk": F(sp.name, c, d, t)  # noqa
+YRS = f"({PE} - {PS} + 1)"
+sp.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f'{GF_STD} AND ({PH} = "All" OR [Hazard Category] = {PH})'),
+    Col("Axis Pos", "real", "measure", "quantitative", in_csv=False, caption="Axis", formula="[Axis]"),
+    Col("State Rate", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0.0", caption="Value on this axis",
+        formula=("{FIXED [State], [Axis]: CASE MIN([Axis]) "
+                 f"WHEN 1 THEN SUM([Events]) / AVG([Population]) * 100000 / {YRS} "
+                 f"WHEN 2 THEN SUM([Damage]) / AVG([Population]) / {YRS} "
+                 "WHEN 3 THEN SUM([Damage]) / SUM([Events]) / 1000 "
+                 "WHEN 4 THEN SUM([Deaths]) / SUM([Events]) * 1000 "
+                 f"WHEN 5 THEN SUM([Deaths]) / AVG([Population]) * 1000000 / {YRS} "
+                 f"ELSE SUM([Injuries]) / AVG([Population]) * 1000000 / {YRS} END}}")),
+    Col("Log Rate", "real", "measure", "quantitative", in_csv=False, formula="LOG([State Rate] + 1)"),
+    Col("Axis Lo", "real", "measure", "quantitative", in_csv=False, formula="{FIXED [Axis]: MIN([Log Rate])}"),
+    Col("Axis Hi", "real", "measure", "quantitative", in_csv=False, formula="{FIXED [Axis]: MAX([Log Rate])}"),
+    Col("Scaled", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        caption="Position on axis (log, lowest to highest state)",
+        formula="([Log Rate] - [Axis Lo]) / ([Axis Hi] - [Axis Lo])"),
+    Col("End Label", "string", "measure", "nominal", in_csv=False, caption="State (line end)",
+        formula="IF MIN([Axis]) = 6 THEN MIN([State Abbr]) END"),
+)
+sp.palettes = [(S_("Region").inst, REGION_COLORS)]
+
+# V10 parallel sets
+ps = DataSource("federated.sets", "Fatality parallel sets (pre-computed ribbons, 50 control settings)", "fatality_sets.csv",
+                read_cols("fatality_sets.csv", str_cols=["Hazard Category", "To", "Label", "Label Side"]))
+dimify(ps, ["Vertex"])
+Q = lambda c, d="none", t="nk": F(ps.name, c, d, t)  # noqa
+ps.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f"[Hazard Sel] = {PH} AND [Region Sel] = {PR}"),
+    Col("Y Poly", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] <> "label" THEN [Y] ELSE 99 END'),
+    Col("Y Lab", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "label" THEN [Y] ELSE 99 END'),
+)
+fmt(ps, "Deaths", "n#,##0")
+fmt(ps, "Share", "p0.0%")
+ps.palettes = [(Q("Colour Key").inst, {**HAZ_COLORS, "Axis bar": "#3b4652"})]
+
+# V17 adjacency matrix
+mx = DataSource("federated.matrix", "Hazard co-occurrence matrix (event types sharing a NOAA episode)", "hazard_matrix.csv",
+                read_cols("hazard_matrix.csv"))
+dimify(mx, ["Year", "Order A", "Order B"])
+X_ = lambda c, d="none", t="nk": F(mx.name, c, d, t)  # noqa
+mx.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=GF_STD),
+    Col("Hazard Rows", "boolean", in_csv=False, caption="Rows in the chosen hazard",
+        formula=f'{PH} = "All" OR [Category A] = {PH}'),
+    Col("Col Key", "string", "dimension", "ordinal", in_csv=False, caption="Event type (column)",
+        formula="SPACE(INT([Order B]))"),
+    Col("nA", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Episodes with the row type",
+        formula="{FIXED [Type A]: SUM(IF [Diagonal] = 1 THEN [Episodes] END)}"),
+    Col("nB", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Episodes with the column type",
+        formula="{FIXED [Type B]: SUM(IF [Diagonal] = 1 THEN [Episodes] END)}"),
+    Col("NE", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="All episodes",
+        formula="{FIXED : SUM([Episode Weight])}"),
+    Col("Pair Episodes", "integer", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Episodes with both types",
+        formula="SUM([Episodes])"),
+    Col("Lift", "real", "measure", "quantitative", in_csv=False, fmt="n0.00",
+        caption="Lift (observed / expected if independent)",
+        formula="SUM([Episodes]) * MIN([NE]) / (MIN([nA]) * MIN([nB]))"),
+    Col("Cond Prob", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        caption="Share of row-type episodes that also had the column type", formula="SUM([Episodes]) / MIN([nA])"),
+    Col("Lift Class", "string", "measure", "nominal", in_csv=False, caption="Co-occurrence vs. chance",
+        formula=(f'IF MIN([Diagonal]) = 1 THEN "{LIFT[7]}" ELSEIF SUM([Episodes]) < 5 THEN "{LIFT[6]}" '
+                 f'ELSEIF [Lift] >= 4 THEN "{LIFT[0]}" ELSEIF [Lift] >= 2 THEN "{LIFT[1]}" '
+                 f'ELSEIF [Lift] >= 1.25 THEN "{LIFT[2]}" ELSEIF [Lift] > 0.8 THEN "{LIFT[3]}" '
+                 f'ELSEIF [Lift] > 0.5 THEN "{LIFT[4]}" ELSE "{LIFT[5]}" END')),
+)
+mx.palettes = [(X_("Lift Class", "usr", "nk").inst, LIFT_COLORS)]
+
+# V18 node-link
+nw = DataSource("federated.network", "Hazard co-occurrence network (fixed-seed force-directed layout)", "hazard_network.csv",
+                read_cols("hazard_network.csv"))
+dimify(nw, ["Year", "End"])
+N_ = lambda c, d="none", t="nk": F(nw.name, c, d, t)  # noqa
+nw.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=GF_STD),
+    Col("Hazard Links", "boolean", in_csv=False, caption="Touches the chosen hazard",
+        formula=f'[Kind] = "node" OR {PH} = "All" OR [Category A] = {PH} OR [Category B] = {PH}'),
+    Col("Y Edge", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "edge" THEN [Y] ELSE 99 END'),
+    Col("Y Node", "real", "measure", "quantitative", in_csv=False, formula='IF [Kind] = "node" THEN [Y] ELSE 99 END'),
+    Col("Link Episodes", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Episodes with both types",
+        formula='SUM(IF [Kind] = "edge" THEN [Episodes] END) / 2'),
+    Col("Node Episodes", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", caption="Episodes with this type",
+        formula='SUM(IF [Kind] = "node" THEN [Episodes] END)'),
+)
+fmt(nw, "Decade Lift", "n0.0")
+nw.palettes = [(N_("Category A").inst, HAZ_COLORS)]
+
+# V19 share-flow bars + D5 KPIs
+mk = DataSource("federated.shares", "Storm episodes by complexity (number of distinct event types), share-flow geometry",
+                "episode_shares.csv", read_cols("episode_shares.csv"))
+dimify(mk, ["Year", "Complexity", "Corner", "M"])
+B_ = lambda c, d="none", t="nk": F(mk.name, c, d, t)  # noqa
+SHARE_MEAS = ["Episodes", "Deaths", "Injuries", "Damage"]
+mk.add(*[Col(f"S{m}{k}", "real", "measure", "quantitative", in_csv=False,
+             formula=f"{{FIXED : SUM(IF [Complexity] = {k} THEN [{v}] END)}} / {{FIXED : SUM([{v}])}}")
+         for m, v in enumerate(SHARE_MEAS) for k in (1, 2, 3, 4)])
+SHARE_F = "CASE [M] " + " ".join(
+    f"WHEN {m} THEN (CASE [Complexity] WHEN 1 THEN [S{m}1] WHEN 2 THEN [S{m}2] WHEN 3 THEN [S{m}3] ELSE [S{m}4] END)"
+    for m in range(4)) + " END"
+CUM_F = "CASE [M] " + " ".join(
+    f"WHEN {m} THEN (CASE [Complexity] WHEN 1 THEN 0 WHEN 2 THEN [S{m}1] WHEN 3 THEN [S{m}1] + [S{m}2] "
+    f"ELSE [S{m}1] + [S{m}2] + [S{m}3] END)" for m in range(4)) + " END"
+mk.add(
+    Col("Global Filter", "boolean", in_csv=False, formula=f'{GF_STD} AND ({PH} = "All" OR [Main Hazard] = {PH})'),
+    Col("Eps1", "real", "measure", "quantitative", in_csv=False, formula="IF [Primary] = 1 THEN [Episodes] END"),
+    Col("Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%", caption="Share of the column total", formula=SHARE_F),
+    Col("Cum Below", "real", "measure", "quantitative", in_csv=False, formula=CUM_F),
+    Col("Y Poly", "real", "measure", "quantitative", in_csv=False,
+        formula='IF [Kind] = "label" THEN 99 ELSE [Cum Below] + [Top] * [Share] END'),
+    Col("Y Lab", "real", "measure", "quantitative", in_csv=False,
+        formula='IF [Kind] = "label" THEN [Cum Below] + 0.5 * [Share] ELSE 99 END'),
+    Col("Share Label", "string", "measure", "nominal", in_csv=False, caption="Share",
+        formula='IF MIN([Kind]) = "label" AND MIN([Share]) >= 0.035 THEN STR(INT(ROUND(MIN([Share]) * 100, 0))) + "%" END'),
+    Col("Column Name", "string", in_csv=False, caption="Column",
+        formula='CASE [M] WHEN 0 THEN "episodes" WHEN 1 THEN "deaths" WHEN 2 THEN "injuries" ELSE "damage" END'),
+    Col("Label Ink", "string", in_csv=False, formula='IF [Complexity] >= 3 THEN "light" ELSE "dark" END'),
+    Col("Episodes Total", "real", "measure", "quantitative", in_csv=False, fmt="n#,##0", formula="SUM([Eps1])"),
+    Col("Compound Share", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        formula="SUM(IF [Complexity] > 1 THEN [Eps1] END) / SUM([Eps1])"),
+    Col("Compound Deaths", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        formula="SUM(IF [Primary] = 1 AND [Complexity] > 1 THEN [Deaths] END) / SUM(IF [Primary] = 1 THEN [Deaths] END)"),
+    Col("Compound Damage", "real", "measure", "quantitative", in_csv=False, fmt="p0%",
+        formula="SUM(IF [Primary] = 1 AND [Complexity] >= 4 THEN [Damage] END) / SUM(IF [Primary] = 1 THEN [Damage] END)"),
+)
+FLOW_COLORS = {"1 type (flow)": "#e6eef7", "2 types (flow)": "#c3dbee", "3 types (flow)": "#9cbedf", "4+ types (flow)": "#8aa0c2"}
+mk.palettes = [(B_("Fill Key").inst, {**CPLX_COLORS, **FLOW_COLORS}), (B_("Label Ink").inst, {"dark": "#1f2a37", "light": "#ffffff"})]
 
 ALL_FILTER_PARAMS = ["Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"]
 
@@ -411,6 +582,10 @@ add(Sheet("V4 Share Dot Plot", ev, rows=E("Hazard Category").full, cols=f"[{ev.n
           subtitle="Cleveland dot plot: share of all events (grey), deaths (red) and damage (orange). Click a hazard to filter the page.",
           bool_filters=[GF_E], context=True, measure_values=[ES, DS_, GS],
           sorts=[(E("Hazard Category"), DS_, "DESC", "rows")], header_widths=[(E("Hazard Category").full, 150)],
+          header_font=8, hide_field_labels=True,
+          styles=(f'<style-rule element="axis"><format attr="title" class="0" field="[{ev.name}].[Multiple Values]" scope="cols" '
+                  f'value="Share of the decade total (events, deaths, damage)" />'
+                  f'<format attr="text-format" class="0" field="[{ev.name}].[Multiple Values]" scope="cols" value="p0%" /></style-rule>'),
           panes=[Pane(mark="Circle", color=f"[{ev.name}].[:Measure Names]", mark_size=1.6, text=[f"[{ev.name}].[Multiple Values]"], labels=True,
                       tooltip=[ES, DS_, GS, EVT, DTH, DMG_B],
                       tooltip_runs=tip(("#", E("Hazard Category")), (NL + "Share of events: ", ES), (NL + "Share of deaths: ", DS_),
@@ -422,13 +597,11 @@ add(Sheet("V4 Share Dot Plot", ev, rows=E("Hazard Category").full, cols=f"[{ev.n
 # ===========================================================================
 add(Sheet("V5 Killers vs Costers", ev, rows=DTH.full, cols=DMG_M.full,
           title="V5  Killers vs. costers",
-          subtitle="How to read: higher = more deaths, further right = more damage (both log scales). Bubble size = number of events.",
+          subtitle="Log-log: up = deaths, right = damage ($M, 2025). Bubble = event type, size = events. Click to filter.",
           bool_filters=[GF_E, E("Kills and Costs")], log_axes=[(DTH.full, "rows"), (DMG_M.full, "cols")],
           annotations=[
-              {"x_axis": DMG_M.full, "x": 9.5, "y_axis": DTH.full, "y": 2190, "dx": 70, "dy": 25, "width": 190,
-               "runs": [("Heat: ~4,000 deaths, ", True, "#b3262d", 9), ("under $10M of damage", False, INK, 9)]},
-              {"x_axis": DMG_M.full, "x": 84082, "y_axis": DTH.full, "y": 259, "dx": -150, "dy": 55, "width": 170,
-               "runs": [("Hurricanes: $84B damage, ", True, INK, 9), ("259 deaths", False, INK, 9)]}],
+              {"x_axis": DMG_M.full, "x": 9.5, "y_axis": DTH.full, "y": 2190, "dx": 45, "dy": 42, "width": 150,
+               "runs": [("Heat: ~4,000 deaths, ", True, "#b3262d", 8), ("under $10M damage", False, INK, 8)]}],
           panes=[Pane(mark="Circle", color=E("Hazard Category"), size=EVT, lod=[E("Event Type")], text=[E("Event Type")],
                       labels=True, opacity=0.8, mark_size=2.4, tooltip=[INJ, E("Damage per Event", "usr", "qk")],
                       tooltip_runs=tip(("#", E("Event Type")), ("\nCategory: ", E("Hazard Category")), ("\nEvents: ", EVT),
@@ -458,15 +631,29 @@ add(Sheet("V6 Tornado Tracks", tr, rows=T("Latitude", "avg", "qk").full, cols=T(
                                        ("\nDamage (2025 $): ", T("Total Damage", "max", "qk")),
                                        ("\nNOAA event ID: ", T("Event ID", "none", "ok"))))]))
 
-HS = E("Hour Share", "usr", "qk")
-add(Sheet("V7 Hour of Day", ev, rows=E("Hazard Category").full, cols=E("Hour (local)", "none", "ok").full,
-          title="V7  What time of day does each hazard strike?",
-          subtitle="Share of each category's events starting in each local hour (rows sum to 100%).",
-          bool_filters=[GF_E], palette_rules=[(HS, "blue_10_0", "interpolated", None, False)], no_grid=True,
-          header_widths=[(E("Hazard Category").full, 150)],
-          panes=[Pane(mark="Square", color=HS, tooltip=[EVT],
-                      tooltip_runs=tip(("#", E("Hazard Category")), (" at ", E("Hour (local)", "none", "ok")), ":00 local",
-                                       ("\nShare of this hazard's events: ", HS), ("\nEvents: ", EVT)))]))
+KX, KYC, KYL = K("X", "avg", "qk"), K("Y Cell", "avg", "qk"), K("Y Label", "avg", "qk")
+DC = K("Diel Class", "usr", "nk")
+CLOCK_X = (-1.42, 1.42)
+add(Sheet("V7 Hour of Day", ck, rows=f"({KYC.full} + {KYL.full})", cols=KX.full,
+          title="V7  The 24-hour clock of each hazard",
+          subtitle=("Radial heatmap, because hour of day is cyclic: 23:00 sits next to midnight. Ring = hazard, angle = local start "
+                    "hour, colour = that hour's share of the hazard's events against an even 1/24 (diverging, grey = even). "
+                    "Convective hazards peak at 15-19 h; the midnight spikes of heat, cold and fog are day-long events logged at 00:00."),
+          bool_filters=[K("Global Filter")], context=True, no_grid=True, fold=[(KYL.full, "rows")],
+          axis_ranges=[(KX.full, "cols", *CLOCK_X), (KYC.full, "rows", -1.72, 1.17), (KYL.full, "rows", -1.72, 1.17)],
+          hide_axes=[(KX.full, "cols"), (KYC.full, "rows"), (KYL.full, "rows")],
+          panes=[Pane(mark="Polygon"),
+                 Pane(mark="Polygon", pane_id=1, y_axis=KYC.full, color=DC, path=K("Vertex", "none", "ok"),
+                      lod=[K("Hazard Category"), K("Hour (local)", "none", "ok")],
+                      tooltip=[K("Events", "sum", "qk"), K("Deaths", "sum", "qk"), K("Hour Share", "usr", "qk"), K("Diel Index", "usr", "qk"),
+                               K("Hour Label")],
+                      tooltip_runs=tip(("#", K("Hazard Category")), (", ", K("Hour Label")), " local",
+                                       (NL + "Events starting this hour: ", K("Events", "sum", "qk")),
+                                       (NL + "Share of this hazard's events: ", K("Hour Share", "usr", "qk")),
+                                       (NL + "Times an even 1/24 share: ", K("Diel Index", "usr", "qk")),
+                                       (NL + "Deaths: ", K("Deaths", "sum", "qk")))),
+                 Pane(mark="Text", pane_id=2, y_axis=KYL.full, text=[K("Label")], lod=[K("Label ID")],
+                      label_runs=[("", K("Label"), False, 8, INK)])]))
 
 TL = E("Tornado Length (mi)", "avg", "qk")
 add(Sheet("V8 EF Rating Paths", ev, rows=TL.full, cols=E("Tornado Rating", "none", "ok").full,
@@ -500,22 +687,33 @@ add(Sheet("V9 Age-Sex Pyramid", fa, rows=A("Age Group").full, cols=PYR.full,
           panes=[Pane(mark="Bar", color=A("Sex"), tooltip=[FAT],
                       tooltip_runs=tip(("#", A("Sex")), (", aged ", A("Age Group")), ("\nFatalities: ", FAT)))]))
 
-add(Sheet("V10 Where People Die", fa, rows=A("Location Group").full, cols=A("Hazard Category").full,
-          title="V10  Where were victims when they died?",
-          subtitle="Fatalities by place of death and hazard (36% of records with unknown/other location excluded). Click a cell to filter.",
-          bool_filters=[GF_A], cat_filters=[(A("Location Group"), ["Other / unknown"], True)], sorts=[(A("Location Group"), FAT, "DESC", "rows"), (A("Hazard Category"), FAT, "DESC", "columns")],
-          header_widths=[(A("Location Group").full, 150)], no_grid=True,
-          palette_rules=[(FAT, "red_10_0", "interpolated", None, False)],
-          panes=[Pane(mark="Square", color=FAT, text=[FAT], labels=True,
-                      tooltip_runs=tip(("#", A("Hazard Category")), ("\nPlace of death: ", A("Location Group")),
-                                       ("\nFatalities: ", FAT)))]))
+QX, QYP, QYL = Q("X", "avg", "qk"), Q("Y Poly", "avg", "qk"), Q("Y Lab", "avg", "qk")
+SET_AXES = ["Hazard", "Direct or indirect", "Place of death", "Age at death"]
+add(Sheet("V10 Where People Die", ps, rows=f"({QYP.full} + {QYL.full})", cols=QX.full,
+          title="V10  How each hazard kills: parallel sets",
+          subtitle=("Every death record flows hazard > direct/indirect > place of death > age. Ribbon width = deaths, colour = hazard. "
+                    "Decade totals; follows the Hazard and Region controls. Hover a ribbon to highlight its hazard in V11."),
+          bool_filters=[Q("Global Filter")], no_grid=True, fold=[(QYL.full, "rows")],
+          axis_ranges=[(QX.full, "cols", -1.02, 3.8), (QYP.full, "rows", -0.21, 1.02), (QYL.full, "rows", -0.21, 1.02)],
+          hide_axes=[(QX.full, "cols"), (QYP.full, "rows"), (QYL.full, "rows")],
+          annotations=[{"x_axis": QX.full, "x": k, "y_axis": QYP.full, "y": -0.12, "dx": 0, "dy": 0, "width": 170,
+                        "runs": [(t, True, INK, 9)]} for k, t in enumerate(SET_AXES)],
+          panes=[Pane(mark="Polygon"),
+                 Pane(mark="Polygon", pane_id=1, y_axis=QYP.full, color=Q("Colour Key"), lod=[Q("Shape ID"), Q("Hazard Category")],
+                      path=Q("Vertex", "none", "ok"), opacity=0.72,
+                      tooltip=[Q("Axis"), Q("From"), Q("To"), Q("Deaths", "min", "qk"), Q("Share", "min", "qk")],
+                      tooltip_runs=tip(("#", Q("From")), (" > ", Q("To")), (NL + "", Q("Axis")),
+                                       (NL + "Hazard: ", Q("Hazard Category")),
+                                       (NL + "Deaths: ", Q("Deaths", "min", "qk")), (NL + "Share of all deaths shown: ", Q("Share", "min", "qk")))),
+                 Pane(mark="Text", pane_id=2, y_axis=QYL.full, text=[Q("Label")], lod=[Q("Shape ID")],
+                      label_runs=[("", Q("Label"), False, 8, INK)])]))
 
 DPY, DPY2 = A("Deaths per Year", "usr", "qk"), A("Deaths per Year (dot)", "usr", "qk")
 add(Sheet("V11 Fatality Change", fa, rows=A("Hazard Category").full, cols=f"({DPY.full} + {DPY2.full})",
           title="V11  Which hazards are killing more people than before?",
-          subtitle="Dumbbell chart: average deaths per year in 2016-2020 (grey) vs 2021-2025 (red). Longer bar = bigger change.",
+          subtitle="Dumbbell: average deaths per year, 2016-2020 (grey) vs 2021-2025 (red).",
           bool_filters=[GF_A], context=True, fold=[(DPY2.full, "cols")], sorts=[(A("Hazard Category"), DPY, "DESC", "rows")],
-          header_widths=[(A("Hazard Category").full, 150)], hide_axes=[(DPY2.full, "cols")],
+          header_widths=[(A("Hazard Category").full, 150)], hide_axes=[(DPY2.full, "cols")], header_font=8, hide_field_labels=True,
           panes=[Pane(mark="Circle"),
                  Pane(mark="Line", lod=[A("Period")], path=A("Period"), mark_size=2.2, mark_color="#c9cfd6", pane_id=1, x_axis=DPY.full,
                       tooltip_runs=tip(("#", A("Hazard Category")), (NL + "Period: ", A("Period")), (NL + "Deaths per year: ", DPY))),
@@ -524,15 +722,24 @@ add(Sheet("V11 Fatality Change", fa, rows=A("Hazard Category").full, cols=f"({DP
                       tooltip_runs=tip(("#", A("Hazard Category")), (NL + "Period: ", A("Period")),
                                        (NL + "Average deaths per year: ", DPY2), (NL + "Total deaths: ", FAT)))]))
 
-DPM = A("Deaths per Million", "usr", "qk")
-add(Sheet("V12 State Fatality Rate", fa, rows=A("State").full, cols=DPM.full,
-          title="V12  Which states lose the most people per capita?",
-          subtitle="Deaths per million residents over the selected years (Top N states).",
-          bool_filters=[GF_A], params_used=["Parameter 7"], top_n=(A("State"), DPM, PT),
-          sorts=[(A("State"), DPM, "DESC", "rows")], hide_axes=[(DPM.full, "cols")], no_grid=True,
-          panes=[Pane(mark="Bar", mark_color="#4a5a6a", text=[DPM], labels=True, tooltip=[FAT, A("Region")],
-                      tooltip_runs=tip(("#", A("State")), ("\nDeaths per million residents: ", DPM),
-                                       ("\nFatalities: ", FAT)))]))
+SX, SY = S_("Axis Pos", "avg", "qk"), S_("Scaled", "avg", "qk")
+PC_AXES = ["Exposure\nevents / 100k / yr", "Economic loss\n$ / resident / yr", "Loss per event\n$k / event",
+           "Lethality\ndeaths / 1k events", "Mortality\ndeaths / M / yr", "Morbidity\ninjuries / M / yr"]
+add(Sheet("V12 State Fatality Rate", sp, rows=SY.full, cols=SX.full,
+          title="V12  State impact profiles: parallel coordinates",
+          subtitle=("One line per state on six per-capita axes, each log-scaled from the lowest state (bottom) to the highest (top). "
+                    "Lines crossing between two axes = negative correlation. Hover a state to trace it; click to filter the page."),
+          bool_filters=[S_("Global Filter")], context=True,
+          axis_ranges=[(SX.full, "cols", 0.72, 6.3), (SY.full, "rows", -0.04, 1.2)],
+          hide_axes=[(SX.full, "cols"), (SY.full, "rows")],
+          annotations=[{"x_axis": SX.full, "x": k + 1, "y_axis": SY.full, "y": 1.11, "dx": 0, "dy": 0, "width": 120,
+                        "runs": [(t.split(chr(10))[0], True, INK, 8), (chr(10) + t.split(chr(10))[1], False, MUTED, 7)]}
+                       for k, t in enumerate(PC_AXES)],
+          panes=[Pane(mark="Line", color=S_("Region"), lod=[S_("State")], path=S_("Axis", "none", "ok"), opacity=0.7, mark_size=0.8,
+                      text=[S_("End Label", "usr", "nk")], labels=True,
+                      tooltip=[S_("State Rate", "min", "qk"), S_("Axis Name"), S_("Axis Unit"), S_("Scaled", "avg", "qk")],
+                      tooltip_runs=tip(("#", S_("State")), (" (", S_("Region")), ")", (NL + "", S_("Axis Name")), (": ", S_("State Rate", "min", "qk")),
+                                       (" ", S_("Axis Unit")), (NL + "Position between lowest and highest state: ", S_("Scaled", "avg", "qk"))))]))
 
 # ===========================================================================
 # D4  DOES HELP FOLLOW HARM?  (Member 4)
@@ -580,19 +787,18 @@ add(Sheet("V14 Damage vs Declarations", cy, rows=DEC.full, cols=DPR.full,
                                        ("\nTotal damage ($M): ", C("Damage ($M)", "usr", "qk")),
                                        ("\nFederal declarations: ", DEC), ("\nStatus: ", C("Gap Status", "usr", "nk"))))]))
 
-GDR = C("Gap Damage per Resident", "usr", "qk")
-add(Sheet("V15 Response Gap Counties", cy, rows=C("County Label").full, cols=GDR.full,
-          title="V15  The response gap: hardest-hit counties with no declaration",
-          subtitle="Top N counties by damage per resident that received no weather declaration in the period.",
-          bool_filters=[GF_C], params_used=["Parameter 7"], top_n=(C("County Label"), GDR, PT),
-          sorts=[(C("County Label"), GDR, "DESC", "rows")], hide_axes=[(GDR.full, "cols")], no_grid=True,
-          header_widths=[(C("County Label").full, 170)],
-          panes=[Pane(mark="Bar", mark_color="#d1495b", text=[GDR], labels=True,
-                      tooltip=[C("Damage ($M)", "usr", "qk"), C("Top Hazard"), C("Population", "avg", "qk")],
-                      tooltip_runs=tip(("#", C("County Label")), ("\nDamage per resident: ", GDR),
-                                       ("\nTotal damage ($M): ", C("Damage ($M)", "usr", "qk")),
-                                       ("\nAverage population: ", C("Population", "avg", "qk")),
-                                       ("\nMain hazard (by count): ", C("Top Hazard"))))]))
+UNC = C("Uncovered Share", "usr", "qk")
+add(Sheet("V15 Response Gap Counties", cy, rows="", cols="",
+          title="V15  Where the damage went undeclared: county treemap",
+          subtitle=("Area = county damage (2025 $), nested by state; colour = share of that damage in years with no federal weather "
+                    "declaration. Big dark-red blocks are the response gap in dollars."),
+          bool_filters=[GF_C, C("Has Damage")], palette_rules=[(UNC, "red_10_0", "interpolated", None, False)],
+          panes=[Pane(mark="Square", size=C("Damage ($M)", "usr", "qk"), color=UNC, lod=[C("State"), C("County Label")],
+                      text=[C("County Label")], labels=True,
+                      tooltip=[C("Damage ($M)", "usr", "qk"), DEC, C("Top Hazard"), C("Population", "avg", "qk")],
+                      tooltip_runs=tip(("#", C("County Label")), (NL + "Damage ($M, 2025): ", C("Damage ($M)", "usr", "qk")),
+                                       (NL + "Share in years with no declaration: ", UNC), (NL + "Federal declarations: ", DEC),
+                                       (NL + "Main hazard (by count): ", C("Top Hazard"))))]))
 
 FD = M_("Days to Declaration", "avg", "qk")
 add(Sheet("V16 Declaration Lag", fm, rows=M_("Incident Group").full, cols=FD.full,
@@ -607,6 +813,74 @@ add(Sheet("V16 Declaration Lag", fm, rows=M_("Incident Group").full, cols=FD.ful
                                        (NL + "Days to declaration: ", FD), (NL + "Counties designated: ", M_("Counties", "sum", "qk"))))]))
 
 # ===========================================================================
+# D5  HOW HAZARDS COMPOUND  (shared: V17 Ahmed, V18 Muhammad, V19 Zaid)
+# ===========================================================================
+GF_B = B_("Global Filter")
+kpi("KPI Episodes", mk, B_("Episodes Total", "usr", "qk"), "Storm episodes (NOAA)", filt=GF_B)
+kpi("KPI Compound", mk, B_("Compound Share", "usr", "qk"), "Episodes with 2+ event types", filt=GF_B)
+kpi("KPI Compound Deaths", mk, B_("Compound Deaths", "usr", "qk"), "Deaths in 2+ type episodes", color="#b3262d", filt=GF_B)
+kpi("KPI Compound Damage", mk, B_("Compound Damage", "usr", "qk"), "Damage in 4+ type episodes", color="#b3262d", filt=GF_B)
+
+LC = X_("Lift Class", "usr", "nk")
+add(Sheet("V17 Co-occurrence Matrix", mx, rows=X_("Type A").full, cols=X_("Col Key", "none", "ok").full,
+          title="V17  Which hazards strike together? Adjacency matrix",
+          subtitle=("38 event types x 38, rows and columns in the same clustered order, so groups that co-occur form blocks on the "
+                    "diagonal. Colour = lift: episodes with both types / the number expected by chance. Hover a row to find it in V18."),
+          bool_filters=[X_("Global Filter"), X_("Hazard Rows")], context=True, no_ctx=[X_("Hazard Rows")], no_grid=True,
+          sorts=[(X_("Type A"), X_("Order A", "min", "qk"), "ASC", "rows")], header_widths=[(X_("Type A").full, 150)],
+          header_font=7.5, hide_field_labels=True,
+          panes=[Pane(mark="Square", color=LC, lod=[X_("Type B")], mark_size=3.2,
+                      tooltip=[X_("Pair Episodes", "usr", "qk"), X_("Lift", "usr", "qk"), X_("Cond Prob", "usr", "qk"),
+                               X_("nA", "min", "qk"), X_("nB", "min", "qk")],
+                      tooltip_runs=tip(("#", X_("Type A")), (" + ", X_("Type B")),
+                                       (NL + "Episodes with both: ", X_("Pair Episodes", "usr", "qk")),
+                                       (NL + "Lift (observed / chance): ", X_("Lift", "usr", "qk")),
+                                       (NL + "Share of row-type episodes that also had the column type: ", X_("Cond Prob", "usr", "qk")),
+                                       (NL + "Episodes with the row type: ", X_("nA", "min", "qk")),
+                                       (NL + "Episodes with the column type: ", X_("nB", "min", "qk")), (NL + "Class: ", LC)))]))
+
+NX, NYE, NYN = N_("X", "avg", "qk"), N_("Y Edge", "avg", "qk"), N_("Y Node", "avg", "qk")
+NET_X = (-1.3, 1.3)
+add(Sheet("V18 Hazard Network", nw, rows=f"({NYE.full} + {NYN.full})", cols=NX.full,
+          title="V18  The same network, node-link: force-directed layout",
+          subtitle=("Node = event type (size = episodes, colour = hazard group). Link = pair seen in 25+ episodes at 1.5x+ chance; "
+                    "width = shared episodes. Fixed-seed layout: distance has no units, clusters do. Bottom row: types with no strong link."),
+          bool_filters=[N_("Global Filter"), N_("Hazard Links")], no_grid=True, fold=[(NYN.full, "rows")],
+          axis_ranges=[(NX.full, "cols", *NET_X), (NYE.full, "rows", -1.06, 1.1), (NYN.full, "rows", -1.06, 1.1)],
+          hide_axes=[(NX.full, "cols"), (NYE.full, "rows"), (NYN.full, "rows")],
+          panes=[Pane(mark="Line"),
+                 Pane(mark="Line", pane_id=1, y_axis=NYE.full, lod=[N_("Edge")], path=N_("End", "none", "ok"),
+                      size=N_("Link Episodes", "usr", "qk"), mark_color="#8a96a3", opacity=0.55,
+                      tooltip=[N_("Decade Lift", "max", "qk")],
+                      tooltip_runs=tip(("#", N_("Edge")), (NL + "Episodes with both: ", N_("Link Episodes", "usr", "qk")),
+                                       (NL + "Lift over 2016-2025: ", N_("Decade Lift", "max", "qk")))),
+                 Pane(mark="Circle", pane_id=2, y_axis=NYN.full, color=N_("Category A"), size=N_("Node Episodes", "usr", "qk"),
+                      lod=[N_("Node"), N_("Type A")], text=[N_("Node")], labels=True, opacity=0.95,
+                      tooltip=[N_("Degree", "max", "qk")],
+                      tooltip_runs=tip(("#", N_("Node")), (" (", N_("Category A")), ")",
+                                       (NL + "Episodes: ", N_("Node Episodes", "usr", "qk")),
+                                       (NL + "Strong links (degree): ", N_("Degree", "max", "qk"))))]))
+
+BX, BY, BL = B_("XPos", "avg", "qk"), B_("Y Poly", "avg", "qk"), B_("Y Lab", "avg", "qk")
+add(Sheet("V19 Episode Complexity", mk, rows=f"({BY.full} + {BL.full})", cols=BX.full,
+          title="V19  Few compound episodes, most of the toll: share-flow bars",
+          subtitle=("100% stacked bars split episodes, deaths, injuries and damage by how many distinct event types the episode "
+                    "contained; ribbons join the same class, so a band that widens to the right punches above its frequency."),
+          bool_filters=[B_("Global Filter")], context=True, no_grid=True, fold=[(BL.full, "rows")],
+          axis_ranges=[(BX.full, "cols", -0.3, 3.3), (BY.full, "rows", -0.3, 1.01), (BL.full, "rows", -0.3, 1.01)],
+          hide_axes=[(BX.full, "cols"), (BY.full, "rows"), (BL.full, "rows")],
+          annotations=[{"x_axis": BX.full, "x": m, "y_axis": BY.full, "y": -0.16, "dx": 0, "dy": 0, "width": 110,
+                        "runs": [(t, True, INK, 9)]} for m, t in enumerate(["Episodes", "Deaths", "Injuries", "Damage"])],
+          panes=[Pane(mark="Polygon"),
+                 Pane(mark="Polygon", pane_id=1, y_axis=BY.full, color=B_("Fill Key"), lod=[B_("Shape")],
+                      path=B_("Corner", "none", "ok"),
+                      tooltip=[B_("Complexity Label"), B_("Share", "min", "qk"), B_("Column Name")],
+                      tooltip_runs=tip(("#", B_("Complexity Label")), " episodes",
+                                       (NL + "Share of all ", B_("Column Name")), (": ", B_("Share", "min", "qk")))),
+                 Pane(mark="Text", pane_id=2, y_axis=BL.full, color=B_("Label Ink"), text=[B_("Share Label", "usr", "nk")],
+                      lod=[B_("Complexity Label"), B_("Shape")])]))
+
+# ===========================================================================
 # Dashboards
 # ===========================================================================
 W, H = 1600, 860
@@ -619,7 +893,7 @@ def header(d, title, sub, who):
            1240, 0, 360, 76, bg=INK, pad=6)
 
 
-def controls(d, include=("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5", "Parameter 6", "Parameter 7")):
+def controls(d, include=("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5", "Parameter 6")):
     widths = {"Parameter 1": 230, "Parameter 2": 230, "Parameter 3": 260, "Parameter 4": 200, "Parameter 5": 200,
               "Parameter 6": 230, "Parameter 7": 250, "Parameter 8": 300}
     total = sum(widths[p] for p in include)
@@ -642,38 +916,48 @@ dashboards = []
 # ---------- Start Here ----------
 d0 = Dash("Start Here", W, H)
 d0.text(run("Storm Toll: A Decade of Severe Weather Impact on U.S. Communities, 2016-2025", bold=True, color="#ffffff", size=20)
-        + run("\nAn interactive decision-support tool for state emergency managers, FEMA regional planners, "
-              "National Weather Service warning coordinators and insurers.", color="#d7dde5", size=12),
+        + run("\nAn analytical workbook for state emergency managers, FEMA regional planners, "
+              "NWS warning coordinators, hazard researchers and catastrophe-risk analysts.", color="#d7dde5", size=12),
         0, 0, W, 130, bg=INK, pad=14)
 intro = (run("The question", bold=True, size=13) +
          run("\nSevere weather caused hundreds of billions of dollars of damage and thousands of deaths in the United States "
-             "over the last decade. Where, when and to whom does it do the most harm, and does federal disaster help reach "
-             "the places that are hurt the most?", size=11, color=INK) +
+             "over the last decade. Where, when and to whom does it do the most harm, how do hazards combine into compound "
+             "episodes, and does federal disaster help reach the places that are hurt the most?", size=11, color=INK) +
          run("\n\nHow to use", bold=True, size=13) +
-         run("\n1. The controls at the top of every page (years, hazard, region, ENSO phase, impact metric, Top N) are shared "
-             "by all four dashboards, so a choice made on one page carries to the others."
-             "\n2. Click any map region, bar or heat-map cell to filter the rest of that page; click it again to clear."
-             "\n3. Hover any mark for a detailed tooltip. Click the + on a Hazard Category header (e.g. V4) to drill down to the 44 event types."
+         run("\n1. The year, hazard, region and ENSO controls at the top of each page are shared "
+             "by all five dashboards, so a choice made on one page carries to the others."
+             "\n2. Click a map region, a state line or a hazard to filter that page; hover to highlight linked marks "
+             "(V17 matrix rows light up the same node in the V18 network)."
+             "\n3. Hover any mark for exact values. Every view states its encoding in its subtitle."
              "\n4. Click a tornado track (page 2) to open its official NOAA event record in the browser.", size=11, color=INK))
-d0.text(intro, 0, 130, 900, 470, pad=18)
-pages = (run("The four pages", bold=True, size=13) +
-         run("\n\n1  Where & When", bold=True, size=11) + run("\nTile-grid map, a decade calendar of every week, seasonal fingerprints, and who-kills-vs-who-costs.", size=10, color=MUTED) +
-         run("\n\n2  Hazard Anatomy", bold=True, size=11) + run("\nWhich hazards kill vs. which cost money, tornado tracks, time-of-day risk.", size=10, color=MUTED) +
-         run("\n\n3  The Human Toll", bold=True, size=11) + run("\nWho dies (age, sex), where they were, which states lose most people per capita.", size=10, color=MUTED) +
-         run("\n\n4  Does Help Follow Harm?", bold=True, size=11) + run("\nBivariate map of damage vs. FEMA declarations, the response gap, and how long declarations take.", size=10, color=MUTED))
-d0.text(pages, 900, 130, 700, 470, pad=18)
-src = (run("Data (7 public sources, joined in a documented Python pipeline)", bold=True, size=11) +
-       run("\nNOAA NCEI Storm Events Database (details, fatalities and locations files, 2016-2025)   |   U.S. Census Bureau county "
-           "population estimates (Vintage 2019 and 2025)   |   OpenFEMA Disaster Declarations Summaries v2   |   NOAA CPC Oceanic "
-           "Nino Index   |   NWS zone-county correlation file   |   BLS CPI-U via FRED (damage in 2025 dollars).", size=9, color=MUTED) +
-       run("\nData downloaded 29 November 2026. NOAA revises recent years for up to 18 months; 2025 figures may still change.",
-           size=9, color=MUTED))
-d0.text(src, 0, 600, W, 160, pad=18)
+d0.text(intro, 0, 130, 860, 520, pad=18)
+pages = (run("The five pages (19 views)", bold=True, size=13) +
+         run("\n\n1  Where & When", bold=True, size=11) + run("\nTile-grid map, decade calendar, seasonal small multiples, Cleveland dot plot of shares.", size=10, color=MUTED) +
+         run("\n\n2  Hazard Anatomy", bold=True, size=11) + run("\nRadial 24-hour heatmap, tornado tracks by night/day, log-log killers vs. costers, EF box plots.", size=10, color=MUTED) +
+         run("\n\n3  The Human Toll", bold=True, size=11) + run("\nParallel sets of every death record, age-sex pyramid, dumbbell change, parallel-coordinate state profiles.", size=10, color=MUTED) +
+         run("\n\n4  Does Help Follow Harm?", bold=True, size=11) + run("\nBivariate county map, median quadrants, treemap of undeclared damage, declaration-lag box plots.", size=10, color=MUTED) +
+         run("\n\n5  How Hazards Compound", bold=True, size=11) + run("\nSeriated lift matrix, force-directed episode network, share-flow bars.", size=10, color=MUTED))
+d0.text(pages, 860, 130, 740, 520, pad=18)
+src = (run("Data (7 public sources, joined in a documented Python pipeline)", bold=True, size=10) +
+       run("\nNOAA NCEI Storm Events (details, fatalities, locations; 2016-2025)   |   Census county population "
+           "estimates (V2019, V2025)   |   OpenFEMA Declarations Summaries v2   |   NOAA CPC Oceanic "
+           "Nino Index   |   NWS zone-county file   |   BLS CPI-U via FRED (2025 dollars).", size=8, color=MUTED) +
+       run("\nDownloaded 29 Nov 2026; NOAA revises recent years for up to 18 months. "
+           "Network views use NOAA episode IDs (one storm system, one forecast office).", size=8, color=MUTED))
+d0.text(src, 0, 650, W, 120, pad=14)
 TEAM = json.loads((ROOT / "team.json").read_text())
 OWN = TEAM["owners"]
 d0.text(run("Team: ", bold=True, size=10) + run("   |   ".join(TEAM["members"]) + "     Group: " + TEAM["group"],
-                                                size=10, color=INK), 0, 760, W, 100, pad=18)
+                                                size=10, color=INK), 0, 770, W, 90, pad=18)
 dashboards.append(d0)
+
+
+def swatches(title, mapping, size=9):
+    s = run(title, bold=True, color=INK, size=size)
+    for k, v in mapping.items():
+        s += run("■ ", color=v, size=size + 2) + run(k + "   ", color=INK, size=size)
+    return s
+
 
 # ---------- D1 ----------
 d1 = Dash("1 Where & When", W, H)
@@ -687,10 +971,10 @@ d1.sheet("V1 State Impact Map", 0, 194, 800, 326)
 d1.sheet("V2 Decade Calendar", 800, 194, 800, 248)
 TIERS = ["#fee5d9", "#fcae91", "#fb6a4a", "#de2d26", "#a50f15"]
 d1.text(run("Damage per week:  ", bold=True, color=INK, size=8) +
-        "".join(run("\u25a0", color=c, size=10) + run(" " + t + "   ", color=INK, size=8)
+        "".join(run("■", color=c, size=10) + run(" " + t + "   ", color=INK, size=8)
                 for c, t in zip(TIERS, ["<$10M", "$10M-100M", "$100M-1B", "$1B-10B", ">$10B"])) +
         run("\nDeaths per week:  ", bold=True, color=INK, size=8) +
-        "".join(run("\u25a0", color=c, size=10) + run(" " + t + "   ", color=INK, size=8)
+        "".join(run("■", color=c, size=10) + run(" " + t + "   ", color=INK, size=8)
                 for c, t in zip(TIERS, ["0-4", "5-14", "15-29", "30-59", "60+"])) +
         run("\nNotable: ", bold=True, color=INK, size=8) +
         run("Aug 2017 Harvey ($53B in one week) | Nov 2018 Camp Fire | Oct 2018 Michael | Jul 2023 heat wave (350 deaths)",
@@ -703,54 +987,74 @@ dashboards.append(d1)
 # ---------- D2 ----------
 d2 = Dash("2 Hazard Anatomy", W, H)
 header(d2, "2  What kind of storm hurts us, and how?",
-       "Compare hazards by lives lost vs. money lost, see every tornado track, and find the hours of highest risk.",
+       "When in the day each hazard strikes, where tornadoes track at night, which hazards kill vs. cost, and how path length scales with EF rating.",
        "Page owner: " + OWN["2"])
 controls(d2, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"))
-d2.sheet("V5 Killers vs Costers", 0, 124, 800, 388)
-d2.sheet("V6 Tornado Tracks", 800, 124, 800, 388)
-d2.sheet("V7 Hour of Day", 0, 512, 800, 318)
-d2.sheet("V8 EF Rating Paths", 800, 512, 800, 318)
-d2.text(legend_text(HAZ_COLORS) + run("   Tracks: ", bold=True, color=INK, size=9) +
-        run("■ ", color="#1F2A37", size=11) + run("night  ", color=INK, size=9) + run("■ ", color="#F3C98B", size=11) + run("day", color=INK, size=9),
-        0, 830, W, 30, bg="#f4f5f7", pad=2)
+d2.sheet("V7 Hour of Day", 0, 124, 620, 690)
+d2.sheet("V6 Tornado Tracks", 620, 124, 980, 400)
+d2.sheet("V5 Killers vs Costers", 620, 524, 490, 290)
+d2.sheet("V8 EF Rating Paths", 1110, 524, 490, 290)
+d2.text(swatches("V7 clock, hour vs. an even 1/24 share:  ", DIEL_COLORS, 8) + run("\n", size=4) +
+        swatches("Hazards: ", HAZ_COLORS, 8) + run("  Tracks: ", bold=True, color=INK, size=8) +
+        run("■ ", color="#1F2A37", size=10) + run("night  ", color=INK, size=8) + run("■ ", color="#F3C98B", size=10) +
+        run("day", color=INK, size=8), 0, 814, W, 46, bg="#f4f5f7", pad=2)
 dashboards.append(d2)
 
 # ---------- D3 ----------
 d3 = Dash("3 The Human Toll", W, H)
-header(d3, "3  Who dies in severe weather, and where were they?",
-       "Person-level fatality records. Click an age band, a place of death or a state to filter the page.",
+header(d3, "3  Who dies in severe weather, and how?",
+       "Person-level fatality records and state profiles. Hover a ribbon or a hazard to link the views; click an age band or a state line to filter.",
        "Page owner: " + OWN["3"])
-controls(d3, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5", "Parameter 7"))
+controls(d3, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"))
 for i, n in enumerate(["KPI Fatalities", "KPI Vehicle", "KPI Indirect", "KPI Median Age", "KPI Over 65"]):
     d3.sheet(n, i * 320, 124, 320, 70, show_title=False)
-d3.sheet("V9 Age-Sex Pyramid", 0, 194, 560, 310)
-d3.sheet("V10 Where People Die", 560, 194, 1040, 310)
-d3.sheet("V11 Fatality Change", 0, 504, 800, 326)
-d3.sheet("V12 State Fatality Rate", 800, 504, 800, 326)
-d3.text(legend_text(HAZ_COLORS), 0, 830, W, 30, bg="#f4f5f7", pad=2)
+d3.sheet("V10 Where People Die", 0, 194, 1060, 360)
+d3.sheet("V9 Age-Sex Pyramid", 1060, 194, 540, 360)
+d3.sheet("V11 Fatality Change", 0, 554, 660, 276)
+d3.sheet("V12 State Fatality Rate", 660, 554, 940, 276)
+d3.text(legend_text(HAZ_COLORS, "Hazards: ") + run("   State lines (V12): ", bold=True, color=INK, size=9) +
+        "".join(run("■ ", color=c, size=11) + run(k + "  ", color=INK, size=9) for k, c in REGION_COLORS.items()),
+        0, 830, W, 30, bg="#f4f5f7", pad=2)
 dashboards.append(d3)
 
 # ---------- D4 ----------
 d4 = Dash("4 Does Help Follow Harm", W, H)
 header(d4, "4  Does federal disaster help follow the damage?",
-       "County damage per resident vs. FEMA weather declarations, and how long declarations take. Click a county to filter; hover a key cell to highlight it.",
+       "County damage per resident vs. FEMA weather declarations, where undeclared damage concentrates, and how long declarations take. Click a county to filter; hover a key cell to highlight it.",
        "Page owners: Ahmed (V13-V14), Muhammad (V15), Zaid (V16)")
-controls(d4, ("Parameter 1", "Parameter 2", "Parameter 4", "Parameter 7", "Parameter 8"))
+controls(d4, ("Parameter 1", "Parameter 2", "Parameter 4", "Parameter 8"))
 for i, n in enumerate(["KPI County Damage", "KPI Declarations", "KPI Declared CY", "KPI Covered Share"]):
     d4.sheet(n, i * 400, 124, 400, 70, show_title=False)
 d4.sheet("V13 County Damage Map", 0, 194, 660, 350)
 d4.sheet("Bivariate Key", 660, 194, 290, 350)
 d4.sheet("V14 Damage vs Declarations", 950, 194, 650, 350)
-d4.sheet("V15 Response Gap Counties", 0, 544, 760, 286)
-d4.sheet("V16 Declaration Lag", 760, 544, 840, 286)
+d4.sheet("V15 Response Gap Counties", 0, 544, 800, 286)
+d4.sheet("V16 Declaration Lag", 800, 544, 800, 286)
 d4.text(run("Map: ", bold=True, color=INK, size=9) +
         run("red axis = damage per resident per year (low <$3, high >$20); blue axis = share of years with a declaration. ", color=INK, size=9) +
         run("■ ", color=_BIV[0][2], size=11) + run("hurt, rarely declared   ", color=INK, size=9) +
         run("■ ", color=_BIV[2][2], size=11) + run("hurt, often declared   ", color=INK, size=9) +
         run("     Scatter: ", bold=True, color=INK, size=9) +
-        "".join(run("■ ", color=c, size=11) + run(k + "   ", color=INK, size=9) for k, c in GAP_COLORS.items()),
+        "".join(run("■ ", color=c, size=11) + run(k + "   ", color=INK, size=9) for k, c in GAP_COLORS.items()) +
+        run("   Treemap: ", bold=True, color=INK, size=9) + run("light = declared, dark red = undeclared", color=INK, size=9),
         0, 830, W, 30, bg="#f4f5f7", pad=2)
 dashboards.append(d4)
+
+# ---------- D5 ----------
+d5 = Dash("5 How Hazards Compound", W, H)
+header(d5, "5  How do hazards compound within one storm episode?",
+       "A NOAA episode is one storm system logged by one forecast office. Event types that share an episode form a network: matrix and node-link views of it, then why it matters.",
+       "Page owners: " + OWN.get("5", "Ahmed (V17), Muhammad (V18), Zaid (V19)"))
+controls(d5, ("Parameter 1", "Parameter 2", "Parameter 3", "Parameter 4", "Parameter 5"))
+for i, n in enumerate(["KPI Episodes", "KPI Compound", "KPI Compound Deaths", "KPI Compound Damage"]):
+    d5.sheet(n, i * 400, 124, 400, 70, show_title=False)
+d5.sheet("V17 Co-occurrence Matrix", 0, 194, 720, 620)
+d5.sheet("V18 Hazard Network", 720, 194, 880, 340)
+d5.sheet("V19 Episode Complexity", 720, 534, 880, 280)
+d5.text(swatches("V17 lift (observed / chance):  ", {k: v for k, v in LIFT_COLORS.items() if k != "Fewer than 5 episodes"}, 8) +
+        run("\n", size=4) + swatches("V18 nodes: ", HAZ_COLORS, 8) + swatches("   V19: ", CPLX_COLORS, 8),
+        0, 814, W, 46, bg="#f4f5f7", pad=2)
+dashboards.append(d5)
 
 # ---------------------------------------------------------------------------
 # Actions
@@ -760,14 +1064,21 @@ acts = [
     filter_action("ACT_D1_HAZ", "Click a hazard to filter page 1", d1.name, "V4 Share Dot Plot", exclude="V4 Share Dot Plot",
                   fields=["Hazard Category"]),
     highlight_action("ACT_D1_HL", "Hover a hazard to highlight it", d1.name, "V3 Seasonal Profiles", ["Hazard Category"]),
-    filter_action("ACT_D2_SCATTER", "Click an event type to filter page 2", d2.name, "V5 Killers vs Costers", exclude="V5 Killers vs Costers"),
+    filter_action("ACT_D2_SCATTER", "Click an event type to filter page 2", d2.name, "V5 Killers vs Costers",
+                  exclude="V5 Killers vs Costers", fields=["Hazard Category"]),
     url_action("ACT_D2_NOAA", "Open the NOAA record for this tornado", d2.name, "V6 Tornado Tracks",
                "https://www.ncdc.noaa.gov/stormevents/eventdetails.jsp?id=<" + T("Event ID", "none", "ok").full + ">"),
-    filter_action("ACT_D3_LOC", "Click a place of death to filter page 3", d3.name, "V10 Where People Die", exclude="V10 Where People Die"),
-    filter_action("ACT_D3_AGE", "Click an age band to filter page 3", d3.name, "V9 Age-Sex Pyramid", exclude="V9 Age-Sex Pyramid"),
-    filter_action("ACT_D3_STATE", "Click a state to filter page 3", d3.name, "V12 State Fatality Rate", exclude="V12 State Fatality Rate"),
+    highlight_action("ACT_D3_SETS", "Hover a ribbon to highlight its hazard", d3.name, "V10 Where People Die", ["Hazard Category"]),
+    highlight_action("ACT_D3_DUMB", "Hover a hazard to highlight its ribbons", d3.name, "V11 Fatality Change", ["Hazard Category"]),
+    filter_action("ACT_D3_AGE", "Click an age band to filter page 3", d3.name, "V9 Age-Sex Pyramid", exclude="V9 Age-Sex Pyramid",
+                  fields=["Age Group"]),
+    filter_action("ACT_D3_STATE", "Click a state line to filter page 3", d3.name, "V12 State Fatality Rate",
+                  exclude="V12 State Fatality Rate", fields=["State"]),
+    highlight_action("ACT_D3_STATE_HL", "Hover a state line to trace it", d3.name, "V12 State Fatality Rate", ["State"]),
     filter_action("ACT_D4_MAP", "Click a county to filter page 4", d4.name, "V13 County Damage Map", exclude="V13 County Damage Map"),
     highlight_action("ACT_D4_BIV", "Hover a class in the key to highlight it on the map", d4.name, "Bivariate Key", ["Bivariate Class"]),
+    highlight_action("ACT_D5_MX", "Hover a matrix row to find the type in the network", d5.name, "V17 Co-occurrence Matrix", ["Type A"]),
+    highlight_action("ACT_D5_NW", "Hover a node to find its row in the matrix", d5.name, "V18 Hazard Network", ["Type A"]),
 ]
 
 # every sheet uses the global filter parameters
@@ -777,9 +1088,10 @@ for sh in sheets:
             sh.params_used.append(p)
     sh.params_used.append("Parameter 6")
 
-xml = workbook_xml([ev, fa, cy, tr, fm], P, sheets, dashboards, acts, active=ACTIVE, use_map=True)
+DS_ALL = [ev, fa, cy, tr, fm, ck, sp, ps, mx, nw, mk]
+xml = workbook_xml(DS_ALL, P, sheets, dashboards, acts, active=ACTIVE, use_map=True)
 out = OUTDIR / f"{OUTNAME}.twbx"
-package(xml, out, {f: CLEAN / f for f in ["storm_events_tableau.csv", "storm_fatalities.csv", "county_year_panel.csv", "tornado_tracks.csv", "fema_declarations.csv"]})
+package(xml, out, {d.csv: CLEAN / d.csv for d in DS_ALL})
 (ROOT / "build").mkdir(exist_ok=True)
 (ROOT / "build" / f"{OUTNAME}.twb").write_text(xml, encoding="utf-8")
 import json as _json

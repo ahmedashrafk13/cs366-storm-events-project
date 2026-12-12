@@ -23,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 S = json.loads((ROOT / "data" / "clean" / "eda_stats.json").read_text())
 X = json.loads((ROOT / "data" / "clean" / "report_extra.json").read_text())
 L = json.loads((ROOT / "data" / "clean" / "cleaning_log.json").read_text())
+V = json.loads((ROOT / "data" / "clean" / "view_stats.json").read_text())
+NS = json.loads((ROOT / "data" / "clean" / "network_stats.json").read_text())
+CX = NS["complexity"]
 TEAM = json.loads((ROOT / "team.json").read_text()) if (ROOT / "team.json").exists() else {
     "group": "[Group name]", "members": ["Ahmed Ashraf (532687)", "[Member 2 name]", "[Member 3 name]", "[Member 4 name]"]}
 M = TEAM["members"]
@@ -131,13 +134,16 @@ ABSTRACT = (
     f"interactive Tableau decision-support tool built for emergency managers, FEMA planners, National Weather Service warning coordinators and insurers. "
     f"The main dataset is NOAA's Storm Events Database ({n(S['raw_rows'])} raw records, {S['raw_cols']} attributes), which we cleaned and joined with six "
     f"other public sources (fatality and location records, Census population, OpenFEMA disaster declarations, the Oceanic Nino Index, the NWS zone-county "
-    f"file and CPI-U) through a documented Python pipeline, producing {n(S['events'])} analysis-ready events. Four linked dashboards contain sixteen "
-    f"visualizations, including a decade calendar heatmap, small multiples, a Cleveland dot plot, a dumbbell chart and a bivariate choropleth, designed with the "
-    f"What-Why-How framework and driven by seven shared parameters. The analysis shows that heat causes "
+    f"file and CPI-U) through a documented Python pipeline, producing {n(S['events'])} analysis-ready events. Five linked dashboards contain nineteen "
+    f"visualizations for expert analysts, including a radial 24-hour heatmap, parallel sets over every fatality record, parallel coordinates of state risk "
+    f"profiles, a county treemap, a seriated co-occurrence (lift) matrix and a force-directed network of the hazards that strike together within one storm "
+    f"episode, designed with the What-Why-How framework and driven by shared parameters. The analysis shows that heat causes "
     f"{pct(S['heat_death_share'])} of deaths but almost no damage, that the top 1% of events account for {pct(S['share_damage_top1pct_events'], 1)} of all damage, "
     f"that night-time tornadoes ({pct(S['tornado_night_share'])} of tornadoes) cause {pct(S['tornado_night_death_share'])} of tornado deaths, and that "
-    f"{S['gap_counties']} counties suffered at least \\$100 of damage per resident without a single federal weather declaration.")
-KEYWORDS = "Severe weather, storm events, disaster declarations, visual analytics, dashboard design, What-Why-How framework, Tableau"
+    f"{S['gap_counties']} counties suffered at least \\$100 of damage per resident without a single federal weather declaration. "
+    f"Compound episodes matter: the {pct(CX['4']['episodes_share'])} of episodes that combine four or more event types hold {pct(CX['4']['damage_share'], 1)} of all damage.")
+KEYWORDS = ("Severe weather, storm events, disaster declarations, visual analytics, parallel sets, parallel coordinates, network visualization, "
+            "radial layout, What-Why-How framework, Tableau")
 
 # ---------------------------------------------------------------- 1 Introduction
 h1("Introduction")
@@ -150,8 +156,9 @@ p(f"Severe weather is the most frequent natural hazard in the United States. Thu
 p("This project builds a single visual analytics tool that answers these questions from one consistent data model. Following Munzner's four levels of "
   "design [munzner2014], we first characterise the domain situation and stakeholders, then abstract the data (What) and the tasks (Why), and only then "
   "choose visual encodings and interactions (How). The contributions are: (1) a documented pipeline that turns seven messy public datasets into four "
-  "analysis-ready tables; (2) five task abstractions expressed as {action, target} pairs; (3) four linked Tableau dashboards with sixteen visualizations, "
-  "seven cross-data-source parameters, filter, highlight, drill-down and URL actions; and (4) a set of evidence-based insights for the stakeholders.")
+  "analysis-ready tables, plus derived geometry tables for the radial, parallel-set and network views; (2) six task abstractions expressed as "
+  "{action, target} pairs; (3) five linked Tableau dashboards with nineteen visualizations, shared cross-data-source parameters, filter, highlight, "
+  "drill-down and URL actions; and (4) a set of evidence-based insights for the stakeholders, including a network analysis of compound hazards.")
 
 h2("Data Sources and Size")
 table([["Dataset (provider)", "Grain", "Size", "Role"],
@@ -171,7 +178,9 @@ p(f"The main dataset is the NOAA Storm Events Database [noaa_se], compiled by NW
 
 h2("Data Abstraction (What)")
 p("The dataset is primarily a multidimensional table whose keys are event, place and time and whose values are impacts; it also contains geometry "
-  "(point positions and tornado paths) and two hierarchies (Region > State > County and Hazard category > Event type). "
+  "(point positions and tornado paths) and two hierarchies (Region > State > County and Hazard category > Event type). Grouping events by NOAA "
+  "episode (one storm system logged by one forecast office) derives a fourth dataset type, a network: event types are nodes and two types are linked "
+  "when they occur in the same episode, weighted by lift (observed co-occurrence divided by the count expected by chance). "
   "The table below lists the attribute types and ordering directions used throughout the design.")
 table([["Attribute", "Type", "Ordering", "Key/value"],
        ["State, county, region", "Categorical", "-", "Key"],
@@ -183,7 +192,9 @@ table([["Attribute", "Type", "Ordering", "Key/value"],
        ["Magnitude (in. or kt)", "Quantitative", "Sequential", "Value"],
        ["ONI anomaly", "Quantitative", "Diverging", "Value"],
        ["Latitude, longitude", "Quantitative", "Sequential", "Value"],
-       ["Narratives", "Text", "-", "Value (mined)"]],
+       ["Narratives", "Text", "-", "Value (mined)"],
+       ["Episode ID (storm system)", "Categorical", "-", "Key (grouping)"],
+       ["Type co-occurrence (lift)", "Network (derived)", "Diverging (1 = chance)", "Link value"]],
       "Data abstraction of the main attributes.", [0.38, 0.22, 0.24, 0.16], "tab:abstraction")
 
 h2("Complexity and Pre-processing")
@@ -206,17 +217,20 @@ fig(EDA / "10_pipeline.png", "The pre-processing pipeline: seven sources, eight 
     "Diagram with seven source boxes on the left feeding a pipeline box listing eight steps, which outputs four tables to Tableau.", wide=True, label="fig:pipeline")
 
 h2("Task Abstraction (Why)")
-p("Exploratory analysis (submitted as Task 2) led to five objectives, each an {action, target} pair tied to a stakeholder [munzner2014]:")
+p("Exploratory analysis (submitted as Task 2) led to five objectives, each an {action, target} pair tied to a stakeholder [munzner2014]; "
+  "instructor feedback on the draft asked for an expert audience, which added a sixth, network-level objective:")
 bl(["**O1 Locate** geographic hotspots of harm, normalised per resident (emergency managers, FEMA).",
     "**O2 Discover** trends and seasonal and diurnal cycles of each hazard (NWS, emergency managers).",
     "**O3 Compare** hazard types by human versus economic toll and identify the extremes (insurers, planners).",
     "**O4 Summarize** the distribution of victims by age, sex and place of death (public health, NWS outreach).",
-    "**O5 Identify** the relationship between damage and federal declarations, and the outliers where harm received none (FEMA, legislators)."])
+    "**O5 Identify** the relationship between damage and federal declarations, and the outliers where harm received none (FEMA, legislators).",
+    "**O6 Explore** the topology of hazards that co-occur within one storm episode and compare the toll of compound versus single-hazard episodes "
+    "(NWS forecasters, emergency managers, catastrophe modellers)."])
 
 # ---------------------------------------------------------------- 2 Visualization design
 h1("Visualization Design and Insights")
 h2("Global Design Decisions")
-p("Each dashboard contains four views plus a row of KPI tiles, keeping the number of simultaneous views within the 4 +/- 1 chunks of working memory "
+p("Each dashboard contains three or four views plus a row of KPI tiles, keeping the number of simultaneous views within the 4 +/- 1 chunks of working memory "
   "[cowan2001, johnson2014]. Pages read top-to-bottom and left-to-right: title, shared controls, KPIs, overview, detail. Following the effectiveness "
   "principle [mackinlay1986, cleveland1984], the most important attribute of every view is encoded with position on a common scale or aligned length; "
   "colour hue is used only for categorical hazards (identity channel) and luminance only for ordered values (magnitude channel), satisfying expressiveness.")
@@ -227,8 +241,14 @@ p("Because the audience must read each view in seconds during a briefing, every 
   "findings are written on the charts themselves: point annotations on V5, V6 and V14, change labels on V11 (for example \"539/yr (+105%)\"), "
   "percentage labels on V4 and a list of notable weeks under V2. This applies the Annotate action of the task taxonomy [munzner2014] and moves the "
   "insight from the analyst's head into the view.")
-p("Eight parameters (start year, end year, hazard, region, ENSO phase, impact metric, Top N, map view) are implemented as calculated boolean filters, so one control "
-  "acts consistently on all four data sources and keeps its value when the user switches pages. Within pages, click-to-filter and hover-highlight actions "
+p("The idioms target an expert audience and follow the course's guidance on choosing an idiom from the data type. Multidimensional tables are "
+  "shown with parallel sets (categorical attributes, V10) and parallel coordinates (quantitative attributes, V12); the cyclic hour key is laid out radially "
+  "(V7), where angle is the natural axis orientation for a cycle; containment is shown with a treemap (V15); and the episode network is shown twice, as an "
+  "adjacency matrix (V17), which scales to dense graphs and avoids edge crossings, and as a force-directed node-link diagram (V18), which reveals topology "
+  "and clusters. Tableau has no native radial, parallel-set or network marks, so their geometry (polygon vertices, ribbon curves, node positions) is "
+  "computed in Python and drawn as polygon and line marks; the data rows keep year, region and ENSO keys so the shared controls still filter them.")
+p("Seven parameters (start year, end year, hazard, region, ENSO phase, impact metric, map view) are implemented as calculated boolean filters, so one control "
+  "acts consistently on all data sources and keeps its value when the user switches pages. Within pages, click-to-filter and hover-highlight actions "
   "link the views; Region > State > County and Hazard > Event type hierarchies support drill-down; every mark has a written tooltip; and a URL action "
   "opens the official NOAA record of any tornado. Heavy-tailed quantities are shown with log scales, per-capita rates and box plots rather than means.")
 fig(DSH / "1_Where_When.png", "Dashboard 1, Where and When, with its shared controls, KPI tiles and four linked views (V1-V4).",
@@ -277,7 +297,7 @@ vis("V4", "Cleveland dot plot of shares", "1_Where_When",
 
 h2("Dashboard 2: Hazard Anatomy (O2, O3)")
 fig(DSH / "2_Hazard_Anatomy.png", "Dashboard 2, Hazard Anatomy (V5-V8).",
-    "Dashboard with a log-log bubble plot, a map of tornado tracks, an hour-of-day heatmap and a box plot of tornado path length by EF rating.", wide=True)
+    "Dashboard with a radial 24-hour heatmap on the left, a map of tornado tracks, a log-log bubble plot and a box plot of tornado path length by EF rating.", wide=True)
 vis("V5", "Killers versus costers", "2_Hazard_Anatomy",
     "Item: event type. Values: deaths, damage, number of events (three quantitative attributes); hue: hazard category.",
     "Compare hazards on two outcomes at once and find the outliers in each direction (correlation and outliers).",
@@ -297,14 +317,19 @@ vis("V6", "Tornado tracks by day and night", "2_Hazard_Anatomy",
     f"tornadoes cause {pct(X['night_share_south_deaths'])} of tornado deaths. The dark tracks cluster in the Mississippi and Tennessee valleys, a region long "
     "associated with high tornado fatality rates [ashley2007].",
     "Map of the lower 48 states with light day tracks across the Plains and dark night tracks concentrated in the South-east.")
-vis("V7", "Hour-of-day heatmap", "2_Hazard_Anatomy",
-    "Keys: hazard (categorical) and local hour (ordinal, cyclic). Value: share of the hazard's events (derived with a table calculation).",
-    "Discover diurnal cycles and identify anomalies.",
-    "Heatmap normalised per row so hazards with very different counts are comparable; sequential blue luminance.",
-    f"{pct(X['ts_hail_15_19_share'])} of thunderstorm and hail events begin between 15:00 and 19:00. Tornadoes peak at {X['peak_hour_by_cat']['Tornado']}:00, "
+vis("V7", "Radial 24-hour heatmap", "2_Hazard_Anatomy",
+    "Keys: hazard (categorical) and local start hour (ordinal, cyclic). Value: a diel index, the hour's share of the hazard's events times 24, so 1 means "
+    "an even spread over the clock (derived, diverging around 1).",
+    "Discover diurnal cycles, compare them across hazards and identify anomalies.",
+    "Radial layout: one ring per hazard and one sector per hour, drawn as precomputed polygons. A cyclic key is mapped to angle so that 23:00 sits next to "
+    "00:00, which a rectangular heatmap splits across its two edges. Rings are ordered by each hazard's circular mean hour, so neighbouring rings have similar "
+    "rhythms, and a 7-degree gap marks midnight. Colour is a 7-class diverging red-blue scheme (red above, blue below an even clock, grey near 1), "
+    f"which suits a value with a meaningful midpoint. A numbered key under the clock names the rings.",
+    f"{pct(X['ts_hail_15_19_share'])} of thunderstorm and hail events begin between 15:00 and 19:00 (mean resultant length R = "
+    f"{NS['diel']['Thunderstorm & Hail']['concentration_R']}, the most concentrated rhythm). Tornadoes peak at {X['peak_hour_by_cat']['Tornado']}:00, "
     f"but {pct(S['tornado_night_share'])} occur at night and these cause {pct(S['tornado_night_death_share'])} of tornado deaths. "
     f"Anomaly: {pct(X['heat_midnight_share'])} of heat events start at 00:00, a recording convention for day-long events rather than a real peak.",
-    "Heatmap of nine hazards by 24 hours; thunderstorm row darkest in late afternoon; heat row dark at midnight.")
+    "Radial heatmap of nine rings by 24 hour sectors; the outer convective rings are red in late afternoon, inner rings red at midnight.")
 vis("V8", "Tornado path length by EF rating", "2_Hazard_Anatomy",
     "Key: EF rating (ordinal). Value: path length in miles (quantitative), one item per tornado.",
     "Summarize and compare distributions; locate outliers.",
@@ -316,7 +341,7 @@ vis("V8", "Tornado path length by EF rating", "2_Hazard_Anatomy",
 
 h2("Dashboard 3: The Human Toll (O4)")
 fig(DSH / "3_The_Human_Toll.png", "Dashboard 3, The Human Toll (V9-V12).",
-    "Dashboard with a population pyramid, a place-of-death by hazard heatmap, a multi-line chart of fatalities by year and a bar chart of deaths per million by state.", wide=True)
+    "Dashboard with parallel sets of fatality records, a population pyramid, a dumbbell chart and parallel coordinates of state profiles.", wide=True)
 vis("V9", "Age-sex butterfly chart", "3_The_Human_Toll",
     "Keys: age group (ordinal) and sex (categorical). Value: fatality count.",
     "Summarize the distribution of victims and compare the sexes.",
@@ -325,15 +350,20 @@ vis("V9", "Age-sex butterfly chart", "3_The_Human_Toll",
     f"by more than two to one in every working-age band (for example 546 vs 176 at 35-44), consistent with outdoor work and driving exposure. "
     f"{n(X['kids_0_14'])} victims were children under 15.",
     "Butterfly chart with longer blue male bars on the left than orange female bars on the right.")
-vis("V10", "Place of death by hazard", "3_The_Human_Toll",
-    "Keys: place-of-death group and hazard (both categorical). Value: fatality count.",
-    "Identify the combinations where people die, to target warnings.",
-    "Heatmap with count labels; luminance for magnitude. Records with unknown or other locations (36%) are excluded and the exclusion is stated in the subtitle.",
-    f"The darkest cells are outdoor heat deaths ({X['loc_top']['Outdoors | Heat & Drought']}), drownings at the coast, mostly rip currents "
-    f"({X['loc_top']['In water / boating | Coastal, Surf & Fog']}), and vehicle deaths in winter weather ({X['loc_top']['In a vehicle | Winter & Cold']}) "
-    f"and floods ({X['loc_top']['In a vehicle | Flooding']}). {pct(S['flood_deaths_in_vehicle_share'])} of flood victims died in a vehicle [ashley2008] and "
-    f"{pct(S['tornado_deaths_mobile_home_share'])} of tornado victims in a mobile home.",
-    "Heatmap of five places of death by nine hazards; darkest cells outdoors with heat, in water with coastal hazards, in vehicles with winter and flooding.")
+vis("V10", "Parallel sets of every death record", "3_The_Human_Toll",
+    f"Items: {n(V['sets']['records'])} person-level fatality records. Four categorical attributes: hazard, direct or indirect death, place of death and age band "
+    "(age is binned because a third of records lack it, and unknown is kept as its own category).",
+    "Explore the joint distribution of four categorical attributes and identify the pathways along which people die, to target warnings.",
+    "Parallel sets: one vertical axis per attribute, category bars sized by deaths, and ribbons between adjacent axes whose width is the number of people "
+    "following that path. Ribbons are coloured by hazard, so each colour can be traced across all four axes. Ribbon geometry is computed in Python for every "
+    "hazard and region selection. Hovering a ribbon highlights its hazard in V11.",
+    f"Heat dominates ({pct(V['sets']['heat_share'])} of deaths) and is unusual in being largely indirect: {pct(V['sets']['heat_indirect_share'])} of heat deaths are "
+    f"indirect, and heat supplies {pct(V['sets']['indirect_from_heat_share'])} of all indirect deaths. Among victims of known age, {pct(V['sets']['heat_age_known_65plus'])} "
+    f"of heat victims were 65 or older against {pct(V['sets']['all_age_known_65plus'])} overall. Vehicle deaths concentrate in three hazards: "
+    f"{pct(V['sets']['vehicle_by_hazard']['Non-Convective Wind'])} of wind, {pct(V['sets']['vehicle_by_hazard']['Winter & Cold'])} of winter and "
+    f"{pct(V['sets']['vehicle_by_hazard']['Flooding'])} of flood deaths [ashley2008]. The view also exposes data quality: {pct(V['sets']['place_other_unknown_share'])} "
+    f"of records have no usable place and {pct(V['sets']['age_unknown_share'])} no age.",
+    "Parallel sets with four axes; a wide orange heat ribbon flows from the hazard axis, splits between direct and indirect, and spreads across places and ages.")
 vis("V11", "Dumbbell chart of change in deaths", "3_The_Human_Toll",
     "Key: hazard (categorical). Values: average deaths per year in 2016-2020 and in 2021-2025 (derived).",
     "Compare two periods and identify which hazards are getting deadlier.",
@@ -344,17 +374,24 @@ vis("V11", "Dumbbell chart of change in deaths", "3_The_Human_Toll",
     f"{pct(X['deaths_per_year_change']['Tornado']['late'] / X['deaths_per_year_change']['Tornado']['early'] - 1)} and flood deaths "
     f"{pct(X['deaths_per_year_change']['Flooding']['late'] / X['deaths_per_year_change']['Flooding']['early'] - 1)}, while thunderstorm and tropical-cyclone deaths fell slightly.",
     "Dumbbell chart; the heat row has by far the longest line, from about 260 to about 540.")
-vis("V12", "Deaths per million residents by state", "3_The_Human_Toll",
-    "Key: state. Value: deaths per million residents (derived using Census population).",
-    "Compare states fairly and identify the most affected.",
-    "Sorted horizontal bars with labels; a neutral single colour avoids clashing with the hazard hues.",
-    f"Arizona ({S['top_states_deaths_pm']['Arizona']}) and Nevada ({S['top_states_deaths_pm']['Nevada']}) lead by a wide margin, both driven by extreme heat; "
-    f"per-capita ranking exposes states that totals hide, such as Hawaii ({S['top_states_deaths_pm']['Hawaii']}, mostly the Lahaina fire) and South Dakota.",
-    "Sorted bars with Arizona longest, then Nevada.")
+vis("V12", "Parallel coordinates of state risk profiles", "3_The_Human_Toll",
+    f"Items: {V['pcoords']['states']} states. Six derived quantitative attributes: exposure (events per 100k residents per year), economic loss "
+    "(damage per resident per year), loss per event, lethality (deaths per 1,000 events), mortality and morbidity (per million residents per year).",
+    "Compare multivariate profiles, discover correlations between neighbouring axes and identify outlier states.",
+    "Parallel coordinates: one polyline per state across six vertical axes. Each axis is log-scaled and rescaled from the lowest to the highest state, "
+    "because the rates span up to three orders of magnitude; lines that cross between two axes signal a negative correlation, parallel lines a positive one. "
+    "Hue encodes census region (a 4-class colour-blind-safe palette) and the highest states are labelled. Clicking a line filters the page to that state.",
+    f"No state leads on every axis: {V['pcoords']['top_state']['Exposure']} has the most events per resident, {V['pcoords']['top_state']['Economic loss']} "
+    f"the highest loss per resident, {V['pcoords']['top_state']['Loss per event']} the costliest events and {V['pcoords']['top_state']['Mortality']} the highest "
+    f"mortality ({S['top_states_deaths_pm']['Arizona']} deaths per million over the decade), while {V['pcoords']['top_state']['Morbidity']} leads on injuries. "
+    f"Economic loss and loss per event move together (Spearman rho = {V['pcoords']['adjacent_spearman']['Economic loss | Loss per event']}), but exposure and "
+    f"lethality are negatively related (rho = {V['pcoords']['exposure_vs_lethality']}): states with many recorded events, mostly hail and wind on the Plains, "
+    "lose few lives per event, while the desert Southwest records few events that kill.",
+    "Parallel coordinates with six axes and 51 coloured lines; many lines cross between exposure and lethality.")
 
 h2("Dashboard 4: Does Help Follow Harm? (O5)")
 fig(DSH / "4_Does_Help_Follow_Harm.png", "Dashboard 4, Does Help Follow Harm? (V13-V16).",
-    "Dashboard with a county choropleth, a scatterplot of damage per resident against declarations, a bar chart of gap counties and a bar chart by region.", wide=True)
+    "Dashboard with a bivariate county choropleth and its key, a quadrant scatterplot, a county treemap and declaration-lag box plots.", wide=True)
 vis("V13", "Bivariate choropleth", "4_Does_Help_Follow_Harm",
     "Keys: county (spatial). Values: damage per resident per year and share of years with a weather declaration, each binned into terciles (derived with FIXED level-of-detail expressions).",
     "Locate counties by two attributes at once and identify those with high damage but little federal response.",
@@ -372,15 +409,20 @@ vis("V14", "Damage versus declarations with median quadrants", "4_Does_Help_Foll
     f"The median county lost \\${X['median_dpr']} per resident over the decade and received {X['median_decl']:.0f} declarations. The association is only moderate "
     f"(Spearman rho = {S['spearman_damage_pc_vs_declarations']}); {S['gap_counties']} counties lie in the high-damage, zero-declaration corner.",
     "Scatterplot with a horizontal median line at three declarations and a red band of counties along zero declarations.")
-vis("V15", "The response gap", "4_Does_Help_Follow_Harm",
-    "Key: county. Value: damage per resident for counties with no declaration in the selected years.",
-    "Identify the specific outliers a planner should review.",
-    "Top-N sorted bar chart (aligned length) with value labels; Top N is a shared parameter.",
-    f"Summit County, CO (\\${n(int(S['gap_counties_examples'][0]['dpr']))} per resident), Grand County, UT (\\${n(int(S['gap_counties_examples'][1]['dpr']))}) and "
+vis("V15", "County treemap of undeclared damage", "4_Does_Help_Follow_Harm",
+    "Hierarchy: state > county (containment). Size: county damage (2025 \\$). Colour: share of that damage that fell in years with no federal "
+    "weather declaration (derived, sequential).",
+    "Summarize where the money was lost and identify the large blocks of damage that received no federal response.",
+    "Treemap: nested rectangles whose area encodes damage, grouped by state, the idiom for showing a containment hierarchy with a size attribute; "
+    "sequential red luminance encodes the undeclared share, so a large dark block is the response gap in dollars. The largest counties are labelled.",
+    f"Of all recorded damage, \\${V['treemap']['undeclared_total_B']}B ({pct(V['treemap']['undeclared_share'])}) fell in county-years without a declaration. "
+    f"It is concentrated: the ten largest counties hold {pct(V['treemap']['top10_share_of_undeclared'])} of it, led by {V['treemap']['top_counties'][0][0]} "
+    f"(\\${V['treemap']['top_counties'][0][1]}B) and {V['treemap']['top_counties'][1][0]} (\\${V['treemap']['top_counties'][1][1]}B), mostly urban hail. "
+    f"By damage per resident, the list is different: Summit County, CO (\\${n(int(S['gap_counties_examples'][0]['dpr']))} per resident), Grand County, UT (\\${n(int(S['gap_counties_examples'][1]['dpr']))}) and "
     f"Malheur County, OR (\\${n(int(S['gap_counties_examples'][2]['dpr']))}) top the list. Of the {S['gap_counties']} gap counties, 76 are in the Midwest and 51 in "
     "the West (none in the South); their damage is dominated by wildfire (25%) and high wind (19%). A plausible cause, to be tested with FEMA's "
     "per-capita damage indicators, is that one costly event in a sparsely populated county does not reach the state-wide threshold for a declaration.",
-    "Ranked red bars headed by Summit County, Colorado.")
+    "Treemap of counties grouped by state; Harris County, Texas is the largest block and several dark-red blocks mark undeclared damage.")
 vis("V16", "Declaration lag", "4_Does_Help_Follow_Harm",
     f"Item: declaration ({X['fema_n']} weather declarations, a fifth joined dataset from OpenFEMA). Keys: incident type (categorical). Value: days from incident start to declaration (quantitative).",
     "Summarize and compare the distribution of response times; locate the slowest cases.",
@@ -391,6 +433,49 @@ vis("V16", "Declaration lag", "4_Does_Help_Follow_Harm",
     f"the West waits a median of {X['lag_major_by_region']['West']:.0f} days against {X['lag_major_by_region']['South']:.1f} in the South.",
     "Box plots of days to declaration by incident type, with orange emergency dots near zero and blue major-disaster dots spread to 280 days.")
 
+h2("Dashboard 5: How Hazards Compound (O6)")
+fig(DSH / "5_How_Hazards_Compound.png", "Dashboard 5, How Hazards Compound (V17-V19).",
+    "Dashboard with KPI tiles, a large seriated adjacency matrix on the left, a force-directed network at top right and share-flow bars at bottom right.", wide=True)
+p(f"NOAA groups events into episodes, one storm system as logged by one forecast office. The decade contains {n(NS['episodes'])} episodes, and "
+  f"{pct(NS['compound_share'])} of them contain two or more distinct event types. Page 5 treats the event types as a network: "
+  f"{NS['types_kept']} types that occur in at least 50 episodes are nodes ({NS['types_total'] - NS['types_kept']} rarer types are left out), and a link's strength "
+  "is lift, the number of episodes containing both types divided by the number expected if they were independent. The same network is shown as a matrix and "
+  "as a node-link diagram, the two idioms compared in the course, and hovering a row of the matrix highlights the same type in the diagram.")
+vis("V17", "Seriated adjacency matrix", "5_How_Hazards_Compound",
+    f"Network: {NS['types_kept']} nodes (event types), all pairs. Link attribute: lift (quantitative, diverging around 1), binned into ordered classes.",
+    "Explore the full co-occurrence structure, including pairs that avoid each other, and identify clusters of hazards.",
+    "Adjacency matrix: rows and columns are event types in the same order, cells are area marks coloured by lift on a diverging red-blue scheme "
+    "(red = more often together than chance, blue = less often, white = independent). The order is computed by seriation: average-linkage clustering of the "
+    "rows of the log-lift matrix with optimal leaf ordering, so that groups which co-occur form red blocks along the diagonal. A matrix has no edge crossings "
+    "and shows every pair, which a node-link diagram cannot do for a dense graph.",
+    f"Clear blocks emerge: a convective block (thunderstorm wind, hail, lightning, tornado, funnel cloud), a flood block (flash flood, flood, heavy rain, "
+    f"debris flow), a winter block and a tropical block. The strongest pairs are hurricane with tropical storm ({NS['top_lift_pairs'][0][3]:.0f}x chance) and "
+    f"storm surge with tropical storm ({NS['top_lift_pairs'][1][3]:.0f}x). Blue cells are informative too: winter and convective types almost never share an episode.",
+    "Square matrix of coloured cells with dark diagonal and red blocks along it, blue cells away from it.")
+vis("V18", "Force-directed episode network", "5_How_Hazards_Compound",
+    f"Network: the same nodes; links only for pairs seen in at least 25 episodes at 1.5 times chance or more ({NS['network']['edges']} links, density "
+    f"{NS['network']['density']}). Node attributes: hazard category (categorical), episode count (quantitative).",
+    "Explore topology: find clusters, bridges and isolated hazards.",
+    "Node-link diagram with a spring layout computed in Python with a fixed seed (so it is reproducible); circle area encodes episodes, hue the hazard "
+    "category, line width the shared episodes. The giant component fills the frame, two-node components sit to the right and the "
+    f"{len(NS['network']['isolates'])} types with no strong link are parked in a row along the bottom. Distance has no units; only grouping is meaningful.",
+    f"Modularity clustering finds {len(NS['network']['communities'])} communities matching the matrix blocks. Flash flood has the most strong links "
+    f"({NS['network']['top_degree'][0][1]}) and acts as a bridge between the rain, convective and tropical groups, while high wind links the winter and coastal "
+    f"groups. Heat and extreme cold form closed pairs: they do not compound with other hazards in the record.",
+    "Network of coloured circles linked by grey lines, with winter, convective, flood and tropical clusters, two pairs at right and isolated dots at the bottom.")
+vis("V19", "Share-flow bars of episode complexity", "5_How_Hazards_Compound",
+    "Key: episode complexity (ordinal: 1, 2, 3, 4+ distinct event types). Values: share of episodes, deaths, injuries and damage (derived with FIXED "
+    "level-of-detail expressions).",
+    "Compare the toll of compound episodes with their frequency (part-to-whole across four measures).",
+    "Four 100% stacked bars (aligned length within each bar) with sequential blue luminance for the ordered classes; translucent ribbons join the same class "
+    "between adjacent bars, so a band that widens to the right punches above its frequency. Labels give each share.",
+    f"Single-type episodes are {pct(CX['1']['episodes_share'])} of episodes but only {pct(CX['1']['damage_share'])} of damage. Episodes with four or more types are "
+    f"{pct(CX['4']['episodes_share'])} of episodes, {pct(CX['4']['deaths_share'])} of deaths and {pct(CX['4']['damage_share'], 1)} of damage; they average "
+    f"\\${CX['4']['damage_per_episode_M']:.0f}M per episode against \\${CX['1']['damage_per_episode_M']:.2f}M for single-type episodes, and kill "
+    f"{CX['4']['deaths_per_100_episodes']:.0f} people per 100 episodes against {CX['1']['deaths_per_100_episodes']:.0f}. A forecaster who sees a second and third "
+    "hazard appear in one system is looking at a different risk class.",
+    "Four 100% stacked bars for episodes, deaths, injuries and damage; the darkest 4+ class grows from a thin sliver to half of the damage bar.")
+
 # ---------------------------------------------------------------- 3 Discussion
 h1("Discussion and Future Work")
 h2("Strengths and Limitations of the Techniques")
@@ -399,18 +484,24 @@ table([["Idiom (vis)", "Strength", "Limitation / mitigation"],
        ["Calendar heatmap (V2)", "520 weeks in one view", "Tiers hide exact values; tooltips"],
        ["Small multiples (V3)", "Compares shapes", "Shares hide absolute size; V4 shows it"],
        ["Dot plot (V4)", "Three measures aligned", "Needs a colour key; stated in subtitle"],
-       ["Heatmaps (V7, V10)", "Dense, scalable", "Luminance less precise; labels or tooltips"],
+       ["Radial heatmap (V7)", "Cycle unbroken at midnight", "Outer rings larger; rings ordered, numbered key"],
+       ["Parallel sets (V10)", "Four categories, every record", "Ribbon crossings; hover highlights a hazard"],
        ["Bubble plot (V5)", "Three variables", "Area weak; log hides zeros (filtered, stated)"],
        ["Track map (V6)", "True positions", "Overplotting; region and year filters"],
        ["Box + strip (V8)", "Shows spread and outliers", "Unfamiliar to some users"],
        ["Butterfly (V9)", "Mirrored comparison", "Negative axis needs custom format"],
        ["Dumbbell (V11)", "Shows change directly", "Only two periods; years param"],
+       ["Parallel coords (V12)", "Six rates, 51 states at once", "Axis order matters; log-scaled, labelled ends"],
        ["Bivariate map (V13)", "Two variables per county", "9 colours hard: default highlight mode"],
        ["Box + strip (V16)", "Every declaration visible", "Long right tail compresses boxes"],
-       ["Scatter (V14)", "Reveals the gap", "Ties at integers; transparency"]],
+       ["Scatter (V14)", "Reveals the gap", "Ties at integers; transparency"],
+       ["Treemap (V15)", "Containment and size", "Area hard to compare; largest labelled"],
+       ["Matrix (V17)", "Every pair, no crossings", "Needs an order; seriation computed"],
+       ["Node-link (V18)", "Topology and clusters", "Distance meaningless; fixed seed, stated"],
+       ["Share-flow bars (V19)", "Part-to-whole on 4 measures", "Shares only; KPIs give totals"]],
       "Critical analysis of the idioms used.", [0.26, 0.30, 0.44], "tab:critique", wide=False)
 p(f"**Strengths.** The tool rests on a transparent pipeline whose every step and count is logged, so each number in this report can be regenerated. Seven "
-  f"sources are combined, parameters act consistently across four data sources, and the design choices are traceable to perception research. "
+  f"sources are combined, parameters act consistently across eleven data sources, and the design choices are traceable to perception research. "
   f"**Weaknesses and limitations.** Damage values are estimates entered by NWS staff and {pct(S['share_damage_not_estimated'])} of events carry none; "
   f"{pct(S['fatality_age_missing_share'])} of victims lack an age and 36% lack a place of death; multi-county forecast zones are assigned to a single county; "
   f"{n(zr['still_unmatched'])} zone records ({pct(zr['still_unmatched'] / S['events'], 1)}) could not be placed in a county and appear only in state-level views; "
@@ -436,11 +527,12 @@ table([["Member", "Visualizations designed and developed", "Other work"],
 
 # ---------------------------------------------------------------- 5 Conclusion
 h1("Conclusion")
-p(f"We turned a decade of messy, multi-source severe-weather records into a four-page interactive Tableau tool with sixteen linked visualizations, "
+p(f"We turned a decade of messy, multi-source severe-weather records into a five-page interactive Tableau tool with nineteen linked visualizations for expert analysts, "
   f"designed with the What-Why-How framework and checked against perceptual guidelines. The tool shows that the hazards that happen most are not those that "
   f"kill or cost most; that heat is the leading and growing cause of death; that night-time tornadoes, floods on roads and mobile homes concentrate fatalities; "
   f"and that federal declarations cover most damage overall ({pct(S['covered_damage_share'])}) but leave a measurable gap in the West and Midwest and in "
-  f"{S['gap_counties']} hard-hit counties. These findings give each stakeholder a concrete place to act.")
+  f"{S['gap_counties']} hard-hit counties; and that hazards compound, with the few episodes that combine four or more event types holding "
+  f"{pct(CX['4']['damage_share'], 1)} of the damage. These findings give each stakeholder a concrete place to act.")
 
 # ============================================================================ renderers
 UNI = {"→": r"$\rightarrow$", "≥": r"$\geq$", "×": r"$\times$", "–": "--", "—": "---", "ρ": r"$\rho$",

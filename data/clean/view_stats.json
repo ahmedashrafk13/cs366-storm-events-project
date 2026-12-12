@@ -1,0 +1,101 @@
+{
+ "sets": {
+  "records": 9881,
+  "direct_share": 0.721,
+  "heat_share": 0.406,
+  "heat_indirect_share": 0.326,
+  "indirect_from_heat_share": 0.474,
+  "heat_age_known_65plus": 0.392,
+  "all_age_known_65plus": 0.296,
+  "age_unknown_share": 0.342,
+  "place_other_unknown_share": 0.36,
+  "vehicle_by_hazard": {
+   "Coastal, Surf & Fog": 0.114,
+   "Flooding": 0.359,
+   "Heat & Drought": 0.043,
+   "Non-Convective Wind": 0.412,
+   "Thunderstorm & Hail": 0.227,
+   "Tornado": 0.053,
+   "Tropical Cyclone": 0.129,
+   "Wildfire & Smoke": 0.061,
+   "Winter & Cold": 0.396
+  }
+ },
+ "pcoords": {
+  "states": 51,
+  "adjacent_spearman": {
+   "Exposure | Economic loss": 0.33,
+   "Economic loss | Loss per event": 0.83,
+   "Loss per event | Lethality": 0.46,
+   "Lethality | Mortality": 0.41,
+   "Mortality | Morbidity": 0.53
+  },
+  "exposure_vs_lethality": -0.52,
+  "top_state": {
+   "Exposure": "South Dakota",
+   "Economic loss": "Louisiana",
+   "Loss per event": "Florida",
+   "Lethality": "Arizona",
+   "Mortality": "Arizona",
+   "Morbidity": "Oklahoma"
+  },
+  "top_value": {
+   "Exposure": 234.9,
+   "Economic loss": 1004.9,
+   "Loss per event": 4509.4,
+   "Lethality": 312.3,
+   "Mortality": 38.7,
+   "Morbidity": 28.2
+  },
+  "ratio_max_min": {
+   "Exposure": 47.0,
+   "Economic loss": 2219.0,
+   "Loss per event": 1303.0,
+   "Lethality": 194.0,
+   "Mortality": 193.0,
+   "Morbidity": 35.0
+  }
+ },
+ "treemap": {
+  "undeclared_total_B": 33.8,
+  "undeclared_share": 0.131,
+  "top_counties": [
+   [
+    "Jefferson, CO",
+    5.44
+   ],
+   [
+    "Dallas, TX",
+    3.98
+   ],
+   [
+    "Collin, TX",
+    2.57
+   ],
+   [
+    "Bexar, TX",
+    1.85
+   ],
+   [
+    "Tarrant, TX",
+    0.83
+   ]
+  ],
+  "top10_share_of_undeclared": 0.522,
+  "counties_with_undeclared": 2854,
+  "top_states": [
+   [
+    "TX",
+    11.75
+   ],
+   [
+    "CO",
+    7.05
+   ],
+   [
+    "MI",
+    1.77
+   ]
+  ]
+ }
+}

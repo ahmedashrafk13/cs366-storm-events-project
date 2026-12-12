@@ -1,15 +1,32 @@
 {
   "group": "[Group name]",
-  "members": ["Ahmed Ashraf (532687)", "Muhammad Abdullah", "Zaid Abassi"],
+  "members": [
+    "Ahmed Ashraf (532687)",
+    "Muhammad Abdullah",
+    "Zaid Abassi"
+  ],
   "owners": {
     "1": "Ahmed Ashraf",
     "2": "Muhammad Abdullah",
     "3": "Zaid Abassi",
-    "4": "Ahmed Ashraf (V13, V14), Muhammad Abdullah (V15), Zaid Abassi (V16)"
+    "4": "Ahmed Ashraf (V13, V14), Muhammad Abdullah (V15), Zaid Abassi (V16)",
+    "5": "Ahmed Ashraf (V17), Muhammad Abdullah (V18), Zaid Abassi (V19)"
   },
   "contribution": [
-    ["Ahmed Ashraf", "Dashboard 1 (V1-V4); V13 bivariate map, V14 quadrant scatter", "Data pipeline: acquisition, cleaning, joins"],
-    ["Muhammad Abdullah", "Dashboard 2 (V5-V8); V15 response-gap bar", "EDA figures, Task 2 slides, demo script"],
-    ["Zaid Abassi", "Dashboard 3 (V9-V12); V16 declaration-lag box plot", "VGTC report write-up, final slides"]
+    [
+      "Ahmed Ashraf",
+      "Dashboard 1 (V1-V4); V13 bivariate map, V14 quadrant scatter; V17 adjacency matrix",
+      "Data pipeline: acquisition, cleaning, joins, episode network"
+    ],
+    [
+      "Muhammad Abdullah",
+      "Dashboard 2 (V5-V8, incl. V7 radial clock); V15 treemap; V18 node-link network",
+      "EDA figures, Task 2 slides, demo script"
+    ],
+    [
+      "Zaid Abassi",
+      "Dashboard 3 (V9-V12, incl. V10 parallel sets, V12 parallel coordinates); V16 lag box plot; V19 Marimekko",
+      "VGTC report write-up, final slides"
+    ]
   ]
 }

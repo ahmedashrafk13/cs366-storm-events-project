@@ -1,0 +1,338 @@
+{
+ "diel": {
+  "Coastal, Surf & Fog": {
+   "circular_mean_hour": 2.9,
+   "concentration_R": 0.339,
+   "peak_hour": 6,
+   "peak_to_trough": 7.0
+  },
+  "Flooding": {
+   "circular_mean_hour": 16.0,
+   "concentration_R": 0.182,
+   "peak_hour": 16,
+   "peak_to_trough": 3.0
+  },
+  "Heat & Drought": {
+   "circular_mean_hour": 3.4,
+   "concentration_R": 0.151,
+   "peak_hour": 0,
+   "peak_to_trough": 16493.0
+  },
+  "Non-Convective Wind": {
+   "circular_mean_hour": 12.0,
+   "concentration_R": 0.219,
+   "peak_hour": 12,
+   "peak_to_trough": 3.1
+  },
+  "Thunderstorm & Hail": {
+   "circular_mean_hour": 16.7,
+   "concentration_R": 0.533,
+   "peak_hour": 16,
+   "peak_to_trough": 10.5
+  },
+  "Tornado": {
+   "circular_mean_hour": 16.5,
+   "concentration_R": 0.508,
+   "peak_hour": 17,
+   "peak_to_trough": 8.7
+  },
+  "Tropical Cyclone": {
+   "circular_mean_hour": 8.5,
+   "concentration_R": 0.104,
+   "peak_hour": 6,
+   "peak_to_trough": 2.7
+  },
+  "Wildfire & Smoke": {
+   "circular_mean_hour": 14.2,
+   "concentration_R": 0.29,
+   "peak_hour": 0,
+   "peak_to_trough": 94.7
+  },
+  "Winter & Cold": {
+   "circular_mean_hour": 1.0,
+   "concentration_R": 0.117,
+   "peak_hour": 0,
+   "peak_to_trough": 3.9
+  }
+ },
+ "ring_order_inner_to_outer": [
+  "Winter & Cold",
+  "Coastal, Surf & Fog",
+  "Heat & Drought",
+  "Tropical Cyclone",
+  "Non-Convective Wind",
+  "Wildfire & Smoke",
+  "Flooding",
+  "Tornado",
+  "Thunderstorm & Hail"
+ ],
+ "sets_axes": [
+  "Hazard",
+  "Direct / indirect",
+  "Place of death",
+  "Age"
+ ],
+ "types_total": 44,
+ "types_kept": 38,
+ "types_dropped": [
+  "Dense Smoke",
+  "Seiche",
+  "Sleet",
+  "Sneakerwave",
+  "Tsunami",
+  "Volcanic Ashfall"
+ ],
+ "matrix_order": [
+  "Thunderstorm Wind",
+  "Hail",
+  "Dense Fog",
+  "Flash Flood",
+  "Flood",
+  "Heavy Rain",
+  "Lightning",
+  "Tornado",
+  "Funnel Cloud",
+  "Debris Flow",
+  "Strong Wind",
+  "Dust Storm",
+  "Astronomical Low Tide",
+  "Coastal Flood",
+  "High Surf",
+  "Rip Current",
+  "Ice Storm",
+  "Blizzard",
+  "Avalanche",
+  "Freezing Fog",
+  "Dust Devil",
+  "Drought",
+  "Lake-Effect Snow",
+  "Lakeshore Flood",
+  "Cold/Wind Chill",
+  "Extreme Cold/Wind Chill",
+  "Frost/Freeze",
+  "Tropical Depression",
+  "Hurricane (Typhoon)",
+  "Storm Surge/Tide",
+  "Tropical Storm",
+  "Excessive Heat",
+  "Heat",
+  "High Wind",
+  "Winter Weather",
+  "Winter Storm",
+  "Heavy Snow",
+  "Wildfire"
+ ],
+ "network": {
+  "nodes": 38,
+  "edges": 52,
+  "isolates": [
+   "Astronomical Low Tide",
+   "Dense Fog",
+   "Drought",
+   "Dust Devil",
+   "Freezing Fog",
+   "Frost/Freeze",
+   "High Surf",
+   "Rip Current",
+   "Wildfire"
+  ],
+  "edge_rule": "pairs in >= 25 episodes with lift >= 1.5",
+  "density": 0.074,
+  "giant_component": 25,
+  "small_components": [
+   [
+    "Excessive Heat",
+    "Heat"
+   ],
+   [
+    "Cold/Wind Chill",
+    "Extreme Cold/Wind Chill"
+   ]
+  ],
+  "communities": [
+   [
+    "Avalanche",
+    "Blizzard",
+    "Heavy Snow",
+    "Ice Storm",
+    "Lake-Effect Snow",
+    "Winter Storm",
+    "Winter Weather"
+   ],
+   [
+    "Funnel Cloud",
+    "Hail",
+    "Lightning",
+    "Thunderstorm Wind",
+    "Tornado"
+   ],
+   [
+    "Coastal Flood",
+    "Dust Storm",
+    "High Wind",
+    "Lakeshore Flood",
+    "Strong Wind"
+   ],
+   [
+    "Debris Flow",
+    "Flash Flood",
+    "Flood",
+    "Heavy Rain"
+   ],
+   [
+    "Hurricane (Typhoon)",
+    "Storm Surge/Tide",
+    "Tropical Depression",
+    "Tropical Storm"
+   ],
+   [
+    "Excessive Heat",
+    "Heat"
+   ],
+   [
+    "Cold/Wind Chill",
+    "Extreme Cold/Wind Chill"
+   ]
+  ],
+  "top_degree": [
+   [
+    "Flash Flood",
+    8
+   ],
+   [
+    "Tornado",
+    7
+   ],
+   [
+    "Debris Flow",
+    7
+   ],
+   [
+    "Heavy Snow",
+    6
+   ],
+   [
+    "Tropical Storm",
+    6
+   ],
+   [
+    "High Wind",
+    5
+   ],
+   [
+    "Flood",
+    5
+   ],
+   [
+    "Winter Weather",
+    5
+   ]
+  ]
+ },
+ "complexity": {
+  "1": {
+   "episodes_share": 0.705,
+   "deaths_share": 0.539,
+   "damage_share": 0.181,
+   "damage_per_episode_M": 0.82,
+   "deaths_per_100_episodes": 8.3
+  },
+  "2": {
+   "episodes_share": 0.203,
+   "deaths_share": 0.255,
+   "damage_share": 0.231,
+   "damage_per_episode_M": 3.65,
+   "deaths_per_100_episodes": 13.7
+  },
+  "3": {
+   "episodes_share": 0.063,
+   "deaths_share": 0.088,
+   "damage_share": 0.102,
+   "damage_per_episode_M": 5.23,
+   "deaths_per_100_episodes": 15.2
+  },
+  "4": {
+   "episodes_share": 0.03,
+   "deaths_share": 0.118,
+   "damage_share": 0.485,
+   "damage_per_episode_M": 51.06,
+   "deaths_per_100_episodes": 42.0
+  }
+ },
+ "episodes": 90351,
+ "compound_share": 0.295,
+ "top_lift_pairs": [
+  [
+   "Hurricane (Typhoon)",
+   "Tropical Storm",
+   50,
+   228.5
+  ],
+  [
+   "Storm Surge/Tide",
+   "Tropical Storm",
+   89,
+   176.6
+  ],
+  [
+   "Cold/Wind Chill",
+   "Extreme Cold/Wind Chill",
+   123,
+   18.1
+  ],
+  [
+   "Excessive Heat",
+   "Heat",
+   409,
+   12.0
+  ],
+  [
+   "Debris Flow",
+   "Heavy Rain",
+   129,
+   6.4
+  ],
+  [
+   "Blizzard",
+   "Winter Storm",
+   276,
+   5.6
+  ],
+  [
+   "Ice Storm",
+   "Winter Storm",
+   94,
+   4.8
+  ],
+  [
+   "Funnel Cloud",
+   "Tornado",
+   495,
+   4.7
+  ],
+  [
+   "Winter Storm",
+   "Winter Weather",
+   1587,
+   4.6
+  ],
+  [
+   "Debris Flow",
+   "Flood",
+   222,
+   4.2
+  ],
+  [
+   "Debris Flow",
+   "Strong Wind",
+   73,
+   4.1
+  ],
+  [
+   "Ice Storm",
+   "Winter Weather",
+   125,
+   4.0
+  ]
+ ]
+}
