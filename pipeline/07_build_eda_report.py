@@ -329,5 +329,6 @@ p("The Tableau EDA shows that U.S. severe-weather harm is concentrated in a few 
 
 g.update(B=B, ABSTRACT=ABSTRACT, KEYWORDS=KEYWORDS, REFS=REFS, REF_ORDER=REF_ORDER, REF_NUM=REF_NUM, DSH=DSH)
 exec(compile(renderer, str(HERE / "05_build_report.py"), "exec"), g)
-g["build_latex"]()
-g["build_docx"]()
+if __name__ == "__main__":                      # the Task 2 deck imports this module for its findings and objectives
+    g["build_latex"]()
+    g["build_docx"]()

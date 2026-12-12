@@ -314,92 +314,122 @@ rows = [["Step", "What we did", "Effect"],
         ["10 Joins", "Population, FEMA declarations, ONI phase, CT county carry-forward", "3 derived tables"]]
 d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(1.5), Inches(7.3), Inches(3.3)], size=11, row_h=Inches(0.42))
 
-s = d.new("Outliers: a handful of events dominate the damage", "EDA - distribution and outliers")
-d.image(s, EDA / "03_damage_distribution.png", Inches(0.6), Inches(1.6), w=Inches(6.2))
-d.image(s, EDA / "09_damage_outliers.png", Inches(6.95), Inches(1.6), w=Inches(5.8))
-d._text(s, Inches(0.6), Inches(5.35), Inches(12.1), Inches(1.5), [
-    [("Decision: ", {"bold": True, "size": 14}), (f"the largest of the {S['billion_events']} billion-dollar records match known disasters (2018 Camp Fire, Hurricane Harvey's "
-      f"Houston floods, Hurricanes Michael, Laura and Ian, the 2023 Lahaina fire), so they are real, not errors: kept and flagged. Because the top 1% of events hold {pct(S['share_damage_top1pct_events'], 1)} of all damage, "
-      "the dashboards use log scales, per-capita rates and medians/box plots instead of plain means.", {"size": 14})]], size=14)
+# ---- EDA slides: Assignment 2 (Tableau) is the EDA this deck summarises
+import importlib.util  # noqa: E402
 
-s = d.new("Trends: more events and deaths; damage spikes in single years", "EDA - trends")
-d.image(s, EDA / "02_events_per_year.png", Inches(0.6), Inches(1.6), w=Inches(6.4))
-yrs = sorted(S["events_per_year"])
+_spec = importlib.util.spec_from_file_location("eda_report_storm", ROOT / "pipeline" / "07_build_eda_report.py")
+ER = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(ER)
+TV = ROOT / "figures" / "eda_tableau"
+E2S, RC, HZ = ER.E, ER.C, ER.HZ
+FINDINGS = next(b for b in ER.B if b[0] == "table" and b[4] == "tab:findings")[1]
+DRIVEN = {r[0][:2]: r[1] for r in next(b for b in ER.B if b[0] == "table" and b[4] == "tab:objectives")[1][1:]}
+
+
+def obs(head, body):
+    return [(head + "  ", {"bold": True, "size": 12}), (body, {"size": 12})]
+
+
+def big_left(s, left, right, paras):
+    """A tall view on the left, a wide view top right, the observations below it."""
+    w_, _ = d.image(s, TV / left, Inches(0.6), Inches(1.5), h=Inches(5.4))
+    x = Inches(0.6) + w_ + Inches(0.2)
+    rw = Inches(12.7) - x
+    _, h_ = d.image(s, TV / right, x, Inches(1.5), w=rw)
+    d._text(s, x, Inches(1.5) + h_ + Inches(0.15), rw, Inches(5.4) - h_ - Inches(0.15), paras, size=12)
+
+
+s = d.new("Assignment 2: the EDA was done in Tableau on the integrated tables", "EDA")
+d.image(s, TV / "2_Relationships.png", Inches(0.6), Inches(1.5), w=Inches(8.3), h=Inches(5.4))
 d.bullets(s, [
-    ("Events", f"rose from {n(S['events_per_year'][yrs[0]])} (2016) to {n(S['events_per_year'][yrs[-1]])} (2025), "
-               f"+{pct(S['events_per_year'][yrs[-1]] / S['events_per_year'][yrs[0]] - 1)}."),
-    ("Deaths", f"rose from {n(S['deaths_per_year']['2016'])} (2016) to a peak of {n(max(S['deaths_per_year'].values()))} "
-               f"({max(S['deaths_per_year'], key=S['deaths_per_year'].get)}), driven by heat."),
-    ("Damage", f"is spiky: ${S['damage_per_year_B']['2017']}B in 2017 (Hurricane Harvey) and ${S['damage_per_year_B']['2018']}B in 2018 "
-               f"(Camp Fire, Michael) vs ${S['damage_per_year_B']['2019']}B in 2019."),
-    ("Caution", f"2025 damage (${S['damage_per_year_B']['2025']}B) is likely incomplete: NOAA keeps revising estimates for months."),
-], x=Inches(7.3), y=Inches(1.7), w=Inches(5.4), size=14)
+    ("Same data as the dashboards.", "Tableau reads the cleaned event, fatality, county-year, tornado and FEMA tables of the project."),
+    ("Five EDA dashboards, 18 views.", "1 Distributions (E1-E4), 2 Relationships (R1-R4), 3 Categories (C1-C4), 4 Time (T1-T3), "
+                                       "5 Geography (G1-G3)."),
+    ("Shared controls.", "Start year, end year, hazard, region and ENSO phase apply to every view."),
+    ("Statistics in Tableau.", "N, mean, SD, quartiles, median (E1) and Pearson r on log values (R1, CORR) are computed by Tableau itself."),
+], x=Inches(9.1), y=Inches(1.5), w=Inches(3.6), h=Inches(5.4), size=12)
 
-s = d.new("What happens most is not what kills or costs most", "EDA - composition")
-d.image(s, EDA / "04_category_shares.png", Inches(0.6), Inches(1.6), w=Inches(7.2))
-d.bullets(s, [
-    ("Thunderstorms & hail", f"are {pct(cat['Thunderstorm & Hail']['events_share'])} of events but {pct(cat['Thunderstorm & Hail']['deaths_share'])} of deaths."),
-    ("Heat", f"causes {pct(S['heat_death_share'])} of all deaths ({n(S['heat_deaths'])} people) yet almost no recorded damage."),
-    ("Tropical cyclones", f"are {pct(cat['Tropical Cyclone']['events_share'], 1)} of events but {pct(cat['Tropical Cyclone']['damage_share'])} of damage."),
-    ("Implication", "a single 'severity' ranking misleads; each stakeholder needs the metric that matches their decision, "
-                    "so the dashboards let users switch metric."),
-], x=Inches(8.0), y=Inches(1.7), w=Inches(4.7), size=14)
+s = d.new("EDA 1: distributions of the quantitative attributes", "EDA - distribution")
+d.image(s, TV / "E1_1_Distributions.png", Inches(0.6), Inches(1.5), w=Inches(12.1))
+x = Inches(0.6)
+for v in ["E2_1_Distributions.png", "E4_1_Distributions.png"]:
+    w_, _ = d.image(s, TV / v, x, Inches(4.15), h=Inches(2.75))
+    x += w_ + Inches(0.15)
+DMG = ER.DMG
+d._text(s, x + Inches(0.05), Inches(4.15), Inches(12.7) - x - Inches(0.05), Inches(2.8), [
+    obs("Skew.", f"{pct(E2S['share_events_with_damage'])} of events cause damage; median ${DMG['median']:.1f}k, mean ${DMG['mean'] / 1000:.1f}M; "
+                 f"top 1% of damaging events = {pct(E2S['top1pct_damage_share'])} of damage."),
+    obs("Heaping.", f"{pct(E2S['hail_share_1in'])} of hail reports are exactly 1.00 in; {pct(E2S['wind_share_50kt'])} of wind reports 50 kt."),
+    obs("Victims.", f"Median age {E2S['age_median']:.0f}; {pct(E2S['age_share_65plus'])} aged 65+; {pct(E2S['age_share_missing'])} of records lack an age (E3)."),
+], size=12)
 
-s = d.new("Seasonal and daily rhythms", "EDA - cyclic patterns")
-d.image(s, EDA / "05_seasonality.png", Inches(0.6), Inches(1.6), w=Inches(6.2), h=Inches(3.5))
-d.image(s, EDA / "06_hour_of_day.png", Inches(6.95), Inches(1.6), w=Inches(5.8), h=Inches(3.5))
-d._text(s, Inches(0.6), Inches(5.3), Inches(12.1), Inches(1.6), [
-    [("Patterns: ", {"bold": True, "size": 14}), (f"tornadoes peak in month {S['tornado_peak_month']} (May), heat in July, winter hazards December to February. "
-      "Convective hazards peak at 15:00-19:00 local time.", {"size": 14})],
-    [("Anomaly: ", {"bold": True, "size": 14, "color": ACCENT}), (f"{pct(S['tornado_night_share'])} of tornadoes strike at night (20:00-05:59) but they cause "
-      f"{pct(S['tornado_night_death_share'])} of tornado deaths. Heat events cluster at 00:00, a recording convention (whole-day events), not a real peak.",
-      {"size": 14})]], size=14)
+s = d.new("EDA 2: relationships between attributes", "EDA - relationships")
+big_left(s, "R1_2_Relationships.png", "R4_2_Relationships.png", [
+    obs("Counts move together.", f"Events vs flood events r = {RC['Events']['Flood events']:.2f}, injuries vs deaths "
+                                 f"{RC['Injuries']['Deaths']:.2f} (log values, 3,144 counties)."),
+    obs("Help vs harm.", f"Damage vs declared years r = {RC['Damage']['Declared years']:.2f}; state damage per resident vs declarations "
+                         f"r = {E2S['state_corr_dpr_decl']:.2f}."),
+    obs("Reports vs people.", f"Log-log slope {E2S['pop_events_slope']:.2f} (R3): 100x the population gives about 2.5x the reports. "
+                              f"Tornado path vs damage r = {E2S['tor_corr_loglen_logdmg']:.2f} (R2)."),
+])
 
-s = d.new("Relationships: who dies, and does federal help follow the damage?", "EDA - relationships")
-d.image(s, EDA / "08_fatality_age_sex.png", Inches(0.6), Inches(1.55), w=Inches(5.9), h=Inches(3.45))
-d.image(s, EDA / "07_damage_vs_declarations.png", Inches(6.85), Inches(1.55), w=Inches(5.9), h=Inches(3.45))
-d._text(s, Inches(0.6), Inches(5.3), Inches(12.1), Inches(1.7), [
-    [("Victims: ", {"bold": True, "size": 13}), (f"{pct(S['fatality_male_share'])} male, median age {S['fatality_median_age']:.0f}; "
-      f"{pct(S['flood_deaths_in_vehicle_share'])} of flood victims died in a vehicle and {pct(S['tornado_deaths_mobile_home_share'])} of tornado victims "
-      f"in a mobile home; {pct(S['rip_current_male_share'])} of rip-current victims were male.", {"size": 13})],
-    [("Response: ", {"bold": True, "size": 13}), (f"{pct(S['covered_damage_share'])} of damage fell in county-years with a federal declaration, "
-      f"but the county-level correlation is only moderate (Spearman rho = {S['spearman_damage_pc_vs_declarations']}): "
-      f"{S['gap_counties']} counties lost >= $100 per resident with no weather declaration all decade.", {"size": 13})]], size=13)
+s = d.new("EDA 3: comparing hazards, places, regions and ENSO phases", "EDA - comparison")
+big_left(s, "C1_3_Categories.png", "C2_3_Categories.png", [
+    obs("Rankings differ.", f"Thunderstorms {pct(HZ['Thunderstorm & Hail']['events'])} of events but {pct(HZ['Thunderstorm & Hail']['deaths'])} "
+                            f"of deaths; heat {pct(HZ['Heat & Drought']['deaths'])} of deaths; tropical cyclones {pct(HZ['Tropical Cyclone']['damage'])} "
+                            "of damage."),
+    obs("Place of death.", f"Floods kill in vehicles ({E2S['loc_vehicle_flood']} of {E2S['loc_flood_total']:,}), tornadoes in mobile homes "
+                           f"({E2S['loc_mobile_tornado']} of {E2S['tornado_deaths']})."),
+    obs("Regions, ENSO.", f"Thunderstorms are half of Midwest and South events, {pct(E2S['region_mix']['West']['Thunderstorm & Hail'])} in the "
+                          "West (C3); La Nina months bring more winter events (C4)."),
+])
 
-s = d.new("Summary of the exploratory analysis", "EDA - summary")
-boxes = [("Patterns", [f"Hazards have distinct seasonal and diurnal fingerprints.",
-                       f"Damage concentrates in the Gulf states: Louisiana ${n(int(S['top_states_damage_pc']['Louisiana']))} per resident."]),
-         ("Anomalies", [f"Top 1% of events = {pct(S['share_damage_top1pct_events'], 1)} of damage.",
-                        f"Night tornadoes: {pct(S['tornado_night_share'])} of events, {pct(S['tornado_night_death_share'])} of deaths.",
-                        "Heat events logged at midnight (recording artefact)."]),
-         ("Trends", [f"Events +{pct(S['events_per_year']['2025'] / S['events_per_year']['2016'] - 1)} over the decade.",
-                     f"Deaths peaked in 2023 ({n(S['deaths_per_year']['2023'])}), mostly heat."]),
-         ("Relationships", [f"EF3+ tornadoes: {pct(S['strong_tornado_share_count'], 1)} of tornadoes, {pct(S['strong_tornado_share_deaths'])} of tornado deaths.",
-                            f"Declarations cover {pct(S['covered_share_by_region']['South'])} of damage in the South but "
-                            f"{pct(S['covered_share_by_region']['West'])} in the West."])]
-for i, (head, items) in enumerate(boxes):
-    x = Inches(0.6) + i * Inches(3.07)
-    d._rect(s, x, Inches(1.65), Inches(2.92), Inches(5.1), PANEL)
-    d._text(s, x + Inches(0.15), Inches(1.8), Inches(2.62), Inches(0.5), head, size=17, bold=True, color=ACCENT)
-    d._text(s, x + Inches(0.15), Inches(2.4), Inches(2.62), Inches(4.3), [[("– " + t, {"size": 15})] for t in items], size=15)
+s = d.new("EDA 4: trends across years and seasons", "EDA - trends")
+DY, HEAT = ER.DY, ER.HEAT
+big_left(s, "T2_4_Time.png", "T3_4_Time.png", [
+    obs("Seasons.", f"Winter peaks in January ({pct(E2S['month_peak_share']['Winter & Cold'])}), tornadoes in May, heat in July, tropical "
+                    f"cyclones in September ({pct(E2S['month_peak_share']['Tropical Cyclone'])})."),
+    obs("Deaths.", f"{DY['2016']:,} in 2016 to {DY['2023']:,} in 2023, driven by heat ({HEAT['2016']} to {HEAT['2023']})."),
+    obs("Events.", f"Up {pct(E2S['events_growth'])} from 2016-18 to 2023-25; heat events +{pct(E2S['hazard_growth']['Heat & Drought'])} (T1)."),
+])
+
+s = d.new("EDA 5: geography of deaths, damage and tornadoes", "EDA - geography")
+w_, _ = d.image(s, TV / "G3_5_Geography.png", Inches(0.6), Inches(1.5), h=Inches(5.4))
+x = Inches(0.6) + w_ + Inches(0.2)
+rw = Inches(12.7) - x
+_, h1 = d.image(s, TV / "G1_5_Geography.png", x, Inches(1.5), w=rw)
+d._text(s, x, Inches(1.5) + h1 + Inches(0.15), rw, Inches(5.4) - h1 - Inches(0.15), [
+    obs("Heat in the desert.", f"Arizona {E2S['state_dpm_top'][0][1]:.0f} and Nevada {E2S['state_dpm_top'][1][1]:.0f} deaths per million; "
+                               f"Massachusetts {E2S['state_dpm_bottom'][0][1]:.0f}."),
+    obs("Night tornadoes.", f"{pct(E2S['tornado_night_share'])} of tornadoes, {pct(E2S['tornado_night_death_share'])} of tornado deaths; "
+                            "clusters in the Plains and the Southeast."),
+    obs("Concentrated damage.", f"Top 1% of counties = {pct(E2S['county_damage_share_top1pct'])} of damage (G2)."),
+], size=12)
+
+s = d.new("Summary: seven findings from the EDA", "EDA - summary")
+d.table(s, FINDINGS, Inches(0.6), Inches(1.5), Inches(12.1), [Inches(0.5), Inches(1.4), Inches(8.2), Inches(2.0)], size=11.5,
+        row_h=Inches(0.62))
 
 s = d.new("Task abstraction (Why): five {action, target} objectives", "Why")
-rows = [["Objective", "Action -> target", "Stakeholder", "Planned vis"]]
+VIEWS = {o[0][:2]: o[2] for o in OBJECTIVES_FINAL}
+rows = [["Objective", "Action -> target", "Stakeholder", "From findings", "Views"]]
 for o, t, st, v in OBJECTIVES:
-    rows.append([o, t, st, v])
-d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(1.4), Inches(6.2), Inches(2.9), Inches(1.6)], size=12, row_h=Inches(0.75))
+    rows.append([o, t, st, DRIVEN.get(o[:2], ""), VIEWS.get(o[:2], v)])
+d.table(s, rows, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(1.4), Inches(5.3), Inches(2.6), Inches(1.3), Inches(1.5)], size=12,
+        row_h=Inches(0.75))
 
-s = d.new("Plan for Task 3: four linked dashboards, sixteen visualizations", "Next")
+s = d.new("Plan for Task 3: five linked dashboards, nineteen visualizations", "Next")
 plan = [["Dashboard (owner)", "Visualizations (idiom)"],
         [f"1 Where & When ({OWN['1']})", "V1 tile-grid map | V2 decade calendar heatmap | V3 seasonal small multiples | V4 Cleveland dot plot"],
-        [f"2 Hazard Anatomy ({OWN['2']})", "V5 log-log bubble plot | V6 day/night tornado-track map | V7 hour x hazard heatmap | V8 strip + box plot"],
-        [f"3 The Human Toll ({OWN['3']})", "V9 butterfly (age-sex) chart | V10 place x hazard heatmap | V11 dumbbell chart | V12 Top-N bar"],
-        ["4 Does Help Follow Harm? (shared)", "V13 bivariate choropleth | V14 quadrant scatterplot | V15 response-gap bar | V16 declaration-lag box plot"]]
-d.table(s, plan, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(3.6), Inches(8.5)], size=13, row_h=Inches(0.6))
-d._text(s, Inches(0.6), Inches(4.9), Inches(12.1), Inches(1.9), [
-    [("Interaction: ", {"bold": True, "size": 14}), ("7 shared parameters (years, hazard, region, ENSO phase, metric, Top N) act on all four data sources; "
-      "click-to-filter and hover-highlight actions inside each page; drill-down hierarchies Region > State > County and Category > Event type; "
-      "rich tooltips; URL action to the official NOAA event record.", {"size": 14})],
+        [f"2 Hazard Anatomy ({OWN['2']})", "V5 log-log killers vs costers | V6 day/night tornado tracks | V7 radial 24-hour heatmap | V8 EF box plots"],
+        [f"3 The Human Toll ({OWN['3']})", "V9 age-sex pyramid | V10 parallel sets of deaths | V11 dumbbell change | V12 parallel coordinates"],
+        ["4 Does Help Follow Harm? (shared)", "V13 bivariate county map | V14 quadrant scatter | V15 treemap of undeclared damage | V16 lag box plots"],
+        ["5 How Hazards Compound (shared)", "V17 seriated lift matrix | V18 force-directed hazard network | V19 share-flow bars"]]
+d.table(s, plan, Inches(0.6), Inches(1.6), Inches(12.1), [Inches(3.6), Inches(8.5)], size=13, row_h=Inches(0.58))
+d._text(s, Inches(0.6), Inches(5.3), Inches(12.1), Inches(1.6), [
+    [("Interaction: ", {"bold": True, "size": 14}), ("shared parameters (years, hazard, region, ENSO phase, metric, map view) act on every data "
+      "source; click-to-filter and hover-highlight actions; drill-down Region > State > County and Category > Event type; rich tooltips; URL "
+      "action to the official NOAA event record.", {"size": 14})],
     [("Tool: ", {"bold": True, "size": 14}), ("Tableau Desktop 2026.2, packaged workbook with the cleaned extracts.", {"size": 14})]], size=14)
 
 d.save(OUT / "Task2_Dataset_EDA_StormToll.pptx")
