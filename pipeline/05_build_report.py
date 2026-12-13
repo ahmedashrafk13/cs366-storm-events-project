@@ -29,7 +29,7 @@ SEN = json.loads((ROOT / "data" / "clean" / "county_sensitivity.json").read_text
 CAL, ANN = V["calendar"], V["annotations"]
 CX = NS["complexity"]
 TEAM = json.loads((ROOT / "team.json").read_text()) if (ROOT / "team.json").exists() else {
-    "group": "[Group name]", "members": ["Ahmed Ashraf (532687)", "[Member 2 name]", "[Member 3 name]", "[Member 4 name]"]}
+    "group": "Vizcraft", "members": ["Ahmed Ashraf (532687)", "[Member 2 name]", "[Member 3 name]", "[Member 4 name]"]}
 M = TEAM["members"]
 MN = [m.split(" (")[0] for m in M]
 DSH = ROOT / "figures" / "dashboards"
